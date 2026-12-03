@@ -56,18 +56,35 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
 .star-support .star-icon{font-size:17px;line-height:1}
 .star-support-note{font-size:11px;color:var(--muted);margin:10px auto 0}
 .star-count{display:inline-block;color:var(--gold);font-size:11px;margin-right:5px}
+.star-support{border:1px solid var(--gold);cursor:pointer;font:inherit;font-size:13px}
+.star-support[aria-pressed="true"]{background:transparent;color:var(--gold)}
+.star-support:disabled{opacity:.6;cursor:progress}
+.auth-slot{display:flex;align-items:center;gap:8px}
+.auth-btn{border:1px solid var(--line);background:var(--surface);color:var(--text);padding:7px 12px;border-radius:999px;font:inherit;font-size:11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.auth-btn:hover{border-color:var(--gold);color:var(--gold)}
+.auth-user{display:flex;align-items:center;gap:7px;font-size:11px;color:#cfd3c6;max-width:190px}
+.auth-avatar{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);flex:none}
+.auth-login{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reply-toggle{background:none;border:0;color:var(--gold);font:inherit;font-size:11px;cursor:pointer;padding:0;margin-top:8px}
+.reply-box{margin-top:10px;display:grid;gap:8px}
+.reply-box textarea{width:100%;min-height:80px;resize:vertical;border:1px solid #454a3d;border-radius:10px;padding:10px;background:#11140f;color:var(--text);font:inherit;font-size:13px;line-height:1.8}
+.reply-box .comment-button{padding:8px 15px;font-size:12px}
+.reply-status{font-size:11px;color:var(--muted)}
+.reply-item{border-top:1px solid #2b2f27;margin-top:8px;padding-top:8px;font-size:12px;color:#dcded4}
+.reply-item b{color:var(--gold)}
+.replies{display:grid;gap:6px;margin-top:8px}
 
 </style>
 </head>
 <body><div class="wrap" id="top">
-<header><a class="brand" href="#top"><span class="brandmark">◈</span> Golden Rial <span style="font-size:10px;color:var(--gold);font-weight:normal">نسخه پیشنهادی</span></a><nav><a href="#proposal">پیشنهاد</a><a href="#movement">حرکت مردمی</a><a href="#research">منابع</a><a href="#comments">نظرات</a></nav></header>
+<header><a class="brand" href="#top"><span class="brandmark">◈</span> Golden Rial <span style="font-size:10px;color:var(--gold);font-weight:normal">نسخه پیشنهادی</span></a><nav><a href="#proposal">پیشنهاد</a><a href="#movement">حرکت مردمی</a><a href="#research">منابع</a><a href="#comments">نظرات</a></nav><div class="auth-slot" id="auth-slot"></div></header>
 <main>
 <section class="hero" style="border:0">
 <div class="eyebrow">یک پرسش مشترک · یک پیشنهاد متفاوت</div><h1>تا <em>کی؟</em></h1>
 <p>تا کی قیمت‌ها بالاتر بروند و ارزش پولی که به دست می‌آوریم کمتر شود؟<br>تا کی برای آینده برنامه‌ریزی کنیم و هر بار همه‌چیز تغییر کند؟</p>
 <p class="sub">شاید وقت آن رسیده درباره تغییر بنیادی در مبنای پول کشور گفت‌وگو کنیم.</p>
-<div class="buttons"><a class="btn" href="#proposal">پیشنهاد ما را ببین</a><a class="btn secondary" href="#movement">چطور همراه شویم؟</a><a class="star-support" href="https://github.com/Iran-ian/TaKey" target="_blank" rel="noopener noreferrer" aria-label="حمایت از Golden Rial با ستاره در GitHub"><span class="star-icon" aria-hidden="true">★</span> حمایت با ستاره</a></div>
-<p class="star-support-note">برای حمایت، در صفحه GitHub روی دکمه Star بزنید. <span class="star-count" id="star-count">در حال دریافت تعداد ستاره‌ها…</span></p>
+<div class="buttons"><a class="btn" href="#proposal">پیشنهاد ما را ببین</a><a class="btn secondary" href="#movement">چطور همراه شویم؟</a><button class="star-support" id="star-button" type="button" aria-pressed="false" aria-label="حمایت از Golden Rial با ستاره در GitHub"><span class="star-icon" aria-hidden="true">★</span> <span id="star-label">حمایت با ستاره</span></button></div>
+<p class="star-support-note" id="star-note">با حساب GitHub ستاره بدهید یا بردارید؛ ستاره واقعی روی مخزن ثبت می‌شود. <span class="star-count" id="star-count">در حال دریافت تعداد ستاره‌ها…</span></p>
 </section>
 <section id="proposal"><div class="proposal"><div><div class="eyebrow">پیشنهاد اصلی</div><h2 class="heading">پول کشور،<br><span>بر پایه طلا حساب شود.</span></h2><p class="intro">به‌جای ریال، طلا مبنای واحد پول و سنجش ارزش باشد. حقوق، قیمت‌ها، پس‌انداز و معاملات با واحد طلا محاسبه شوند؛ اما پرداخت‌ها همچنان با کارت و موبایل انجام شوند. طلا قرار نیست در جیبمان باشد؛ حساب و پرداخت دیجیتال می‌ماند.</p><div class="featurelist"><div class="feature"><span class="check">✓</span><span>حساب بانکی با موجودی به گرم طلا</span></div><div class="feature"><span class="check">✓</span><span>پرداخت و انتقال دیجیتال مانند امروز</span></div><div class="feature"><span class="check">✓</span><span>پشتوانه واقعی و قابل حسابرسی</span></div><div class="feature"><span class="check">✓</span><span>قواعد روشن برای جلوگیری از خلق پول بدون پشتوانه</span></div></div></div>
 <div><div class="bankmock"><div class="mockhead"><span>◉ موبایل‌بانک</span><span>۹:۴۱</span></div><div class="mocktitle">حساب طلایی</div><div class="label">موجودی</div><div class="grams">۲٫۵۰۰ <span>گرم طلا</span></div><div class="goldpanel"><small>پشتوانه واقعی · حساب دیجیتال</small><b>۲٫۵۰۰ گرم · قابل انتقال</b></div><div class="tx"><b>تراکنش اخیر</b><br>خرید روزانه &nbsp; −۰٫۰۲ گرم</div></div><div class="mocknote">نمای مفهومی حساب طلایی؛ اپ واقعی نیست</div></div></div>
@@ -93,7 +110,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
 <section id="comments" class="comments-section">
   <div class="eyebrow">گفت‌وگوی عمومی</div>
   <h2 class="heading">نظر شما چیست؟</h2>
-  <p class="intro">اول دیدگاهتان را همین‌جا بنویسید. با زدن دکمه ثبت، صفحه GitHub باز می‌شود و متن آماده خواهد بود؛ برای انتشار نهایی فقط کافی است وارد حساب شوید و دکمه «Submit new issue» را بزنید.</p>
+  <p class="intro">دیدگاهتان را همین‌جا بنویسید و با حساب GitHub وارد شوید. متن ننوشته از بین نمی‌رود: اگر هنگام ثبت نیاز به ورود باشد، متن شما ذخیره می‌شود و بعد از ورود ادامه می‌دهید. هر دیدگاه یک Issue در مخزن است و می‌توانید به دیدگاه دیگران هم پاسخ بدهید.</p>
 
   <form id="comment-form" class="comment-form">
     <label class="comment-label" for="comment-draft">دیدگاه شما</label>
@@ -102,8 +119,8 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
       <span class="comment-hint">دیدگاه پس از انتشار عمومی است؛ اطلاعات محرمانه ننویسید.</span>
       <span class="comment-counter" id="comment-counter">۰ / ۵۰۰</span>
     </div>
-    <button class="comment-button" type="submit">ثبت نظر در GitHub</button>
-    <p class="comment-form-status" id="comment-form-status" role="status" aria-live="polite">بعد از زدن دکمه، وارد GitHub می‌شوید؛ متن شما از قبل در فرم قرار می‌گیرد.</p>
+    <button class="comment-button" id="comment-submit" type="submit">ثبت دیدگاه</button>
+    <p class="comment-form-status" id="comment-form-status" role="status" aria-live="polite">برای ثبت دیدگاه یا پاسخ، با حساب GitHub وارد شوید.</p>
   </form>
 
   <div class="comments-toolbar">
@@ -113,23 +130,153 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
   <div class="comment-list" id="comment-list">
     <div class="comment-state">در حال بارگذاری دیدگاه‌ها…</div>
   </div>
-  <p class="comment-hint">برای انتشار دیدگاه، حساب GitHub لازم است. می‌توانید حساب رایگان بسازید و هنگام ورود از ورود با Google استفاده کنید. برای پاسخ‌دادن به یک دیدگاه، دکمه «پاسخ و گفت‌وگو» زیر همان دیدگاه را بزنید.</p>
+  <p class="comment-hint">برای ثبت دیدگاه و پاسخ‌دادن، حساب GitHub لازم است؛ می‌توانید حساب رایگان بسازید. با یک بار ورود، تا زمان اعتبار توکن نیازی به ورود دوباره نیست و متن دیدگاه و پاسخ مستقیم در همان صفحه ثبت می‌شود.</p>
 </section>
 
 </main><footer><span>Golden Rial · نسخه پیشنهادی طراحی و محتوا</span><a href="#top">بازگشت به بالای صفحه</a><a href="previous/">نسخه قبلی سایت</a></footer>
 </div>
+<script>window.TAKEY_CONFIG = {
+  apiBase: "https://takey-auth.SUBDOMAIN.workers.dev",
+  repo: "Iran-ian/TaKey",
+  commentTitle: "[دیدگاه سایت] نظر بازدیدکننده",
+  maxComment: 500,
+  callbackUrl: "https://iran-ian.github.io/TaKey/auth/callback.html",
+  homeUrl: "https://iran-ian.github.io/TaKey/"
+};</script>
+<script src="assets/github-auth.js"></script>
 <script>
 (() => {
-  const repositoryIssuesUrl = "https://api.github.com/repos/Iran-ian/TaKey/issues?state=all&per_page=100";
-  const issueCreateUrl = "https://github.com/Iran-ian/TaKey/issues/new";
-  const commentTitle = "[دیدگاه سایت] نظر بازدیدکننده";
-  const list = document.getElementById("comment-list");
-  const count = document.getElementById("comments-count");
-  const form = document.getElementById("comment-form");
-  const textarea = document.getElementById("comment-draft");
-  const counter = document.getElementById("comment-counter");
-  const formStatus = document.getElementById("comment-form-status");
-  const persianNumber = value => Number(value).toLocaleString("fa-IR");
+  const auth = window.TaKeyAuth;
+  const el = (id) => document.getElementById(id);
+  const fa = (value) => Number(value).toLocaleString("fa-IR");
+  const slot = el("auth-slot");
+  const starButton = el("star-button");
+  const starLabel = el("star-label");
+  const starCount = el("star-count");
+  const form = el("comment-form");
+  const textarea = el("comment-draft");
+  const counter = el("comment-counter");
+  const submit = el("comment-submit");
+  const statusEl = el("comment-form-status");
+  const list = el("comment-list");
+  const countEl = el("comments-count");
+  const maxComment = Number(auth.config.maxComment) || 500;
+  let session = auth.session();
+  let starred = false;
+  let working = false;
+
+  function setStatus(message, isError) {
+    statusEl.textContent = message;
+    statusEl.style.color = isError ? "#f0c2b6" : "";
+  }
+
+  function updateCounter() {
+    counter.textContent = fa(textarea.value.length) + " / ۵۰۰";
+  }
+
+  function signIn(returnTo) {
+    auth.login(returnTo || location.pathname + "#comments").catch((error) => {
+      setStatus(auth.messageFor(error), true);
+    });
+  }
+
+  function renderAuth() {
+    slot.replaceChildren();
+    if (session && session.user) {
+      const box = document.createElement("div");
+      box.className = "auth-user";
+      const avatar = document.createElement("img");
+      avatar.className = "auth-avatar";
+      avatar.src = session.user.avatar_url || "";
+      avatar.alt = "";
+      avatar.loading = "lazy";
+      avatar.referrerPolicy = "no-referrer";
+      const link = document.createElement("a");
+      link.className = "auth-login";
+      link.href = session.user.html_url || "https://github.com";
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "@" + session.user.login;
+      const out = document.createElement("button");
+      out.type = "button";
+      out.className = "auth-btn";
+      out.textContent = "خروج";
+      out.addEventListener("click", () => {
+        auth.logout();
+        session = null;
+        starred = false;
+        renderAuth();
+        renderStarUI();
+        setStatus("از حساب GitHub خارج شدید.");
+      });
+      box.append(avatar, link, out);
+      slot.appendChild(box);
+      return;
+    }
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "auth-btn";
+    button.textContent = "ورود با GitHub";
+    button.addEventListener("click", () => signIn());
+    slot.appendChild(button);
+  }
+
+  function renderStarUI() {
+    starButton.setAttribute("aria-pressed", starred ? "true" : "false");
+    starLabel.textContent = starred ? "ستاره داده‌اید" : "حمایت با ستاره";
+  }
+
+  async function loadRepo() {
+    try {
+      const info = await auth.repoInfo();
+      const total = Number(info && info.stargazers_count);
+      if (Number.isFinite(total)) {
+        starCount.textContent = "★ " + fa(total) + " ستاره";
+      }
+    } catch (error) {
+      starCount.textContent = "";
+    }
+  }
+
+  async function loadStarState() {
+    if (!session) {
+      starred = false;
+      renderStarUI();
+      return;
+    }
+    try {
+      const status = await auth.starStatus();
+      starred = Boolean(status.starred);
+    } catch (error) {
+      starred = false;
+    }
+    renderStarUI();
+  }
+
+  starButton.addEventListener("click", async () => {
+    if (working) return;
+    if (!session) {
+      setStatus("برای ستاره‌دادن با حساب GitHub وارد شوید.", false);
+      signIn(location.pathname + "#top");
+      return;
+    }
+    working = true;
+    starButton.disabled = true;
+    try {
+      const result = await auth.setStar(!starred);
+      starred = Boolean(result.starred);
+      if (result.stargazers_count != null) {
+        starCount.textContent = "★ " + fa(result.stargazers_count) + " ستاره";
+      }
+      renderStarUI();
+      setStatus(starred ? "ستاره ثبت شد؛ ممنون از همراهی." : "ستاره برداشته شد.", false);
+    } catch (error) {
+      setStatus(auth.messageFor(error), true);
+    } finally {
+      working = false;
+      starButton.disabled = false;
+    }
+  });
 
   function showState(message) {
     list.replaceChildren();
@@ -139,29 +286,61 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
     list.appendChild(item);
   }
 
-  textarea.addEventListener("input", () => {
-    counter.textContent = persianNumber(textarea.value.length) + " / ۵۰۰";
-  });
+  function replyRow(reply) {
+    const row = document.createElement("div");
+    row.className = "reply-item";
+    const author = document.createElement("b");
+    author.textContent = "@" + (reply.user && reply.user.login ? reply.user.login : "کاربر");
+    const text = document.createElement("div");
+    text.textContent = reply.body || "";
+    row.append(author, text);
+    return row;
+  }
 
-  form.addEventListener("submit", event => {
-    event.preventDefault();
-    const draft = textarea.value.trim();
-    if (!draft) {
-      textarea.focus();
-      formStatus.textContent = "اول متن دیدگاهتان را بنویسید.";
-      return;
-    }
-    if (draft.length > 500) {
-      formStatus.textContent = "متن دیدگاه باید حداکثر ۵۰۰ نویسه باشد.";
-      return;
-    }
-
-    const target = new URL(issueCreateUrl);
-    target.searchParams.set("title", commentTitle);
-    target.searchParams.set("body", draft);
-    formStatus.textContent = "صفحه GitHub با متن آماده باز می‌شود. برای انتشار، وارد حساب شوید و دکمه نهایی «Submit new issue» را بزنید.";
-    window.location.assign(target.toString());
-  });
+  function replyBox(number, card) {
+    const box = document.createElement("div");
+    box.className = "reply-box";
+    const area = document.createElement("textarea");
+    area.maxLength = maxComment;
+    area.placeholder = "پاسخ شما به این دیدگاه…";
+    const send = document.createElement("button");
+    send.type = "button";
+    send.className = "comment-button";
+    send.textContent = "ثبت پاسخ";
+    const status = document.createElement("span");
+    status.className = "reply-status";
+    if (!session) status.textContent = "برای پاسخ‌دادن با GitHub وارد شوید.";
+    send.addEventListener("click", async () => {
+      if (!session) {
+        signIn(location.pathname + "#comments");
+        return;
+      }
+      const text = area.value.trim();
+      if (!text) {
+        status.textContent = "متن پاسخ خالی است.";
+        return;
+      }
+      if (text.length > maxComment) {
+        status.textContent = "پاسخ باید حداکثر ۵۰۰ نویسه باشد.";
+        return;
+      }
+      send.disabled = true;
+      status.textContent = "در حال ثبت…";
+      try {
+        const result = await auth.postReply(number, text);
+        area.value = "";
+        status.textContent = "پاسخ ثبت شد.";
+        const wrap = card.querySelector("[data-replies]");
+        if (wrap && result.reply) wrap.appendChild(replyRow(result.reply));
+      } catch (error) {
+        status.textContent = auth.messageFor(error);
+      } finally {
+        send.disabled = false;
+      }
+    });
+    box.append(area, send, status);
+    return box;
+  }
 
   function renderIssue(issue) {
     const card = document.createElement("article");
@@ -186,7 +365,9 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
 
     const date = document.createElement("span");
     date.className = "comment-date";
-    date.textContent = new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" }).format(new Date(issue.created_at));
+    date.textContent = new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" }).format(
+      new Date(issue.created_at)
+    );
 
     const body = document.createElement("div");
     body.className = "comment-body";
@@ -197,64 +378,135 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
     source.href = issue.html_url;
     source.target = "_blank";
     source.rel = "noopener noreferrer";
-    source.textContent = issue.comments > 0
-      ? "پاسخ و گفت‌وگو (" + persianNumber(issue.comments) + ")"
-      : "مشاهده در GitHub و پاسخ";
+    source.textContent = "مشاهده در GitHub";
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "reply-toggle";
+    toggle.textContent = "پاسخ به این دیدگاه";
+    toggle.addEventListener("click", () => {
+      const existing = card.querySelector(".reply-box");
+      if (existing) {
+        existing.remove();
+        return;
+      }
+      card.appendChild(replyBox(issue.number, card));
+    });
+
+    const replies = document.createElement("div");
+    replies.className = "replies";
+    replies.dataset.replies = "true";
 
     meta.append(author, date);
-    content.append(meta, body, source);
+    content.append(meta, body, source, toggle, replies);
+
+    if (issue.comments > 0) {
+      const show = document.createElement("button");
+      show.type = "button";
+      show.className = "reply-toggle";
+      show.textContent = "نمایش پاسخ‌ها (" + fa(issue.comments) + ")";
+      show.addEventListener("click", async () => {
+        show.disabled = true;
+        show.textContent = "در حال دریافت پاسخ‌ها…";
+        try {
+          const items = await auth.thread(issue.number);
+          replies.replaceChildren();
+          items.forEach((reply) => replies.appendChild(replyRow(reply)));
+          show.remove();
+        } catch (error) {
+          show.textContent = auth.messageFor(error);
+          show.disabled = false;
+        }
+      });
+      content.appendChild(show);
+    }
+
     card.append(avatar, content);
     return card;
   }
 
+  function renderComments(items) {
+    if (!items.length) {
+      countEl.textContent = "۰ دیدگاه";
+      showState("هنوز دیدگاهی ثبت نشده است. اولین نفری باشید که گفت‌وگو را آغاز می‌کند.");
+      return;
+    }
+    countEl.textContent = fa(items.length) + " دیدگاه";
+    list.replaceChildren();
+    items.forEach((issue) => list.appendChild(renderIssue(issue)));
+  }
+
   async function loadComments() {
     try {
-      const response = await fetch(repositoryIssuesUrl, {
-        headers: { "Accept": "application/vnd.github+json" }
-      });
-      if (!response.ok) throw new Error("GitHub API status " + response.status);
-      const issues = await response.json();
-      const comments = issues
-        .filter(issue => !issue.pull_request && issue.title === commentTitle)
-        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-
-      count.textContent = persianNumber(comments.length) + " دیدگاه";
-      if (!comments.length) {
-        showState("هنوز دیدگاهی ثبت نشده است. اولین نفری باشید که گفت‌وگو را آغاز می‌کند.");
-        return;
-      }
-
-      list.replaceChildren();
-      comments.forEach(issue => list.appendChild(renderIssue(issue)));
+      const items = await auth.listComments();
+      renderComments(items);
     } catch (error) {
-      count.textContent = "دریافت دیدگاه‌ها ناموفق بود";
-      showState("فعلاً دریافت دیدگاه‌ها از GitHub ممکن نشد. کمی بعد دوباره صفحه را بارگذاری کنید.");
+      countEl.textContent = "دریافت دیدگاه‌ها ناموفق بود";
+      showState(auth.messageFor(error));
     }
   }
 
-  loadComments();
-})();
-</script>
+  textarea.addEventListener("input", () => {
+    updateCounter();
+    auth.saveDraft(textarea.value);
+  });
 
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const draft = textarea.value.trim();
+    if (!draft) {
+      textarea.focus();
+      setStatus("اول متن دیدگاهتان را بنویسید.", true);
+      return;
+    }
+    if (draft.length > maxComment) {
+      setStatus("متن دیدگاه باید حداکثر ۵۰۰ نویسه باشد.", true);
+      return;
+    }
+    if (!session) {
+      auth.saveDraft(draft);
+      setStatus("برای ثبت دیدگاه با GitHub وارد شوید؛ متن شما ذخیره شد و بعد از ورود برمی‌گردد.", false);
+      signIn(location.pathname + "#comments");
+      return;
+    }
+    submit.disabled = true;
+    setStatus("در حال ثبت دیدگاه…", false);
+    try {
+      await auth.postComment(draft);
+      auth.clearDraft();
+      textarea.value = "";
+      updateCounter();
+      setStatus("دیدگاه ثبت شد؛ ممنون از همراهی.", false);
+      await loadComments();
+    } catch (error) {
+      setStatus(auth.messageFor(error), true);
+    } finally {
+      submit.disabled = false;
+    }
+  });
 
-<script>
-(() => {
-  const count = document.getElementById("star-count");
-  if (!count) return;
-  fetch("https://api.github.com/repos/Iran-ian/TaKey", {
-    headers: { "Accept": "application/vnd.github+json" }
-  })
-    .then(response => {
-      if (!response.ok) throw new Error("GitHub API unavailable");
-      return response.json();
-    })
-    .then(repo => {
-      const n = Number(repo.stargazers_count);
-      count.textContent = Number.isFinite(n) ? "★ " + n.toLocaleString("fa-IR") + " ستاره" : "";
-    })
-    .catch(() => {
-      count.textContent = "";
-    });
+  (async () => {
+    const draft = auth.loadDraft();
+    if (draft) textarea.value = draft;
+    updateCounter();
+    if (!auth.configured()) {
+      setStatus("سرور دیدگاه‌ها هنوز راه‌اندازی نشده است؛ بعد از تنظیم، ورود و ثبت دیدگاه فعال می‌شود.", true);
+    }
+    if (session) {
+      try {
+        session = await auth.ensureSession();
+        if (session) session.user = await auth.me();
+      } catch (error) {
+        session = null;
+        auth.logout();
+      }
+    }
+    renderAuth();
+    renderStarUI();
+    loadRepo();
+    loadStarState();
+    loadComments();
+  })();
 })();
 </script>
 </body></html>

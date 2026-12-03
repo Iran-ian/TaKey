@@ -1,0 +1,445 @@
+/**
+ * TaKey — GitHub login, starring and comments for the static site.
+ *
+ * Everything goes through the Cloudflare Worker (config.apiBase); the browser
+ * never calls api.github.com for stars or comments. Tokens stay in localStorage.
+ */
+(() => {
+  const config = Object.assign(
+    {
+      apiBase: "",
+      repo: "Iran-ian/TaKey",
+      commentTitle: "[دیدگاه سایت] نظر بازدیدکننده",
+      maxComment: 500,
+      callbackUrl: "https://iran-ian.github.io/TaKey/auth/callback.html",
+      homeUrl: "https://iran-ian.github.io/TaKey/",
+    },
+    window.TAKEY_CONFIG || {}
+  );
+
+  const SESSION_KEY = "takey.auth.v1";
+  const PENDING_KEY = "takey.auth.pending.v1";
+  const RETURN_KEY = "takey.auth.return.v1";
+  const DRAFT_KEY = "takey.comment.draft.v1";
+  const REFRESH_MARGIN_MS = 60 * 1000;
+  const PENDING_TTL_MS = 10 * 60 * 1000;
+
+  let refreshing = null;
+
+  class AuthError extends Error {
+    constructor(code, status) {
+      super(code);
+      this.code = code;
+      this.status = status || 0;
+    }
+  }
+
+  function baseUrl() {
+    if (config.apiBase) return config.apiBase.replace(/\/+$/, "");
+    return "";
+  }
+
+  function configured() {
+    return Boolean(baseUrl());
+  }
+
+  /* ------------------------------------------------------------- crypto */
+
+  function randomString(bytes) {
+    const buffer = new Uint8Array(bytes);
+    crypto.getRandomValues(buffer);
+    let binary = "";
+    for (const byte of buffer) binary += String.fromCharCode(byte);
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  async function challengeFor(verifier) {
+    const digest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(verifier)
+    );
+    let binary = "";
+    const bytes = new Uint8Array(digest);
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  /* ------------------------------------------------------------ session */
+
+  function readSession() {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      const session = JSON.parse(raw);
+      if (!session || !session.access_token) return null;
+      return session;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeSession(session) {
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    } catch (error) {
+      /* storage may be full or blocked */
+    }
+  }
+
+  function clearSession() {
+    try {
+      localStorage.removeItem(SESSION_KEY);
+    } catch (error) {
+      /* ignore */
+    }
+  }
+
+  function expired(session) {
+    if (!session.expires_at) return false;
+    return Date.now() >= Number(session.expires_at) - REFRESH_MARGIN_MS;
+  }
+
+  function storeTokens(tokens, user) {
+    const session = {
+      access_token: tokens.access_token,
+      refresh_token: tokens.refresh_token || null,
+      expires_at: tokens.expires_at || 0,
+      user: user || (readSession() || {}).user || null,
+    };
+    writeSession(session);
+    return session;
+  }
+
+  function setUser(user) {
+    const session = readSession();
+    if (!session) return null;
+    session.user = user;
+    writeSession(session);
+    return session;
+  }
+
+  /* -------------------------------------------------------------- http */
+
+  async function rawRequest(path, options) {
+    const base = baseUrl();
+    if (!base) throw new AuthError("not_configured");
+    const init = {
+      method: (options && options.method) || "GET",
+      headers: { Accept: "application/json" },
+      credentials: "omit",
+      cache: "no-store",
+    };
+    if (options && options.token) {
+      init.headers.Authorization = "Bearer " + options.token;
+    }
+    if (options && options.body !== undefined) {
+      init.headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(options.body);
+    }
+
+    let response;
+    try {
+      response = await fetch(base + path, init);
+    } catch (error) {
+      throw new AuthError("network_error");
+    }
+
+    let data = null;
+    try {
+      data = await response.json();
+    } catch (error) {
+      data = null;
+    }
+    if (!response.ok) {
+      const code = (data && data.error) || "request_failed";
+      throw new AuthError(code, response.status);
+    }
+    return data;
+  }
+
+  async function refreshSession(session) {
+    if (!session || !session.refresh_token) return null;
+    if (refreshing) return refreshing;
+    refreshing = (async () => {
+      try {
+        const tokens = await rawRequest("/oauth/refresh", {
+          method: "POST",
+          body: { refresh_token: session.refresh_token },
+        });
+        return storeTokens(tokens);
+      } catch (error) {
+        if (error instanceof AuthError && error.status >= 400 && error.status < 500) {
+          clearSession();
+          return null;
+        }
+        throw error;
+      } finally {
+        refreshing = null;
+      }
+    })();
+    return refreshing;
+  }
+
+  async function ensureSession() {
+    let session = readSession();
+    if (!session) return null;
+    if (expired(session)) {
+      session = await refreshSession(session);
+      if (!session) return null;
+    }
+    return session;
+  }
+
+  async function authorized(path, options) {
+    const opts = Object.assign({}, options);
+    let session = await ensureSession();
+    if (!session) throw new AuthError("unauthorized", 401);
+    try {
+      return await rawRequest(path, Object.assign(opts, { token: session.access_token }));
+    } catch (error) {
+      if (error instanceof AuthError && error.status === 401) {
+        const next = await refreshSession(session);
+        if (!next) throw new AuthError("unauthorized", 401);
+        return rawRequest(path, Object.assign(opts, { token: next.access_token }));
+      }
+      throw error;
+    }
+  }
+
+  /* --------------------------------------------------------------- auth */
+
+  function login(returnTo) {
+    if (!configured()) return Promise.reject(new AuthError("not_configured"));
+    const verifier = randomString(48);
+    const state = randomString(24);
+    const pending = {
+      verifier,
+      state,
+      created_at: Date.now(),
+      return_to: returnTo || location.pathname + location.search + location.hash,
+    };
+    try {
+      localStorage.setItem(PENDING_KEY, JSON.stringify(pending));
+    } catch (error) {
+      /* ignore */
+    }
+    return Promise.all([challengeFor(verifier), rawRequest("/config")]).then(
+      (results) => {
+        const challenge = results[0];
+        const info = results[1] || {};
+        if (!info.client_id) throw new AuthError("not_configured");
+        const target = new URL("https://github.com/login/oauth/authorize");
+        target.searchParams.set("client_id", info.client_id);
+        target.searchParams.set("redirect_uri", info.callback_url || config.callbackUrl);
+        target.searchParams.set("state", state);
+        target.searchParams.set("code_challenge", challenge);
+        target.searchParams.set("code_challenge_method", "S256");
+        target.searchParams.set("allow_signup", "true");
+        location.assign(target.toString());
+        return null;
+      }
+    );
+  }
+
+  function readPending() {
+    try {
+      const raw = localStorage.getItem(PENDING_KEY);
+      if (!raw) return null;
+      const pending = JSON.parse(raw);
+      if (!pending || !pending.verifier || !pending.state) return null;
+      if (Date.now() - Number(pending.created_at || 0) > PENDING_TTL_MS) return null;
+      return pending;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function dropPending() {
+    try {
+      localStorage.removeItem(PENDING_KEY);
+    } catch (error) {
+      /* ignore */
+    }
+  }
+
+  async function completeLogin() {
+    const params = new URLSearchParams(location.search);
+    const code = params.get("code") || "";
+    const state = params.get("state") || "";
+    const failed = params.get("error");
+
+    if (failed) {
+      dropPending();
+      throw new AuthError("login_cancelled");
+    }
+    if (!code) throw new AuthError("missing_code");
+
+    const pending = readPending();
+    if (!pending) throw new AuthError("missing_pending_login");
+    if (state !== pending.state) throw new AuthError("state_mismatch");
+
+    const tokens = await rawRequest("/oauth/exchange", {
+      method: "POST",
+      body: {
+        code,
+        code_verifier: pending.verifier,
+        redirect_uri: config.callbackUrl,
+      },
+    });
+    dropPending();
+    storeTokens(tokens);
+
+    try {
+      const user = await authorized("/api/me");
+      setUser(user);
+    } catch (error) {
+      /* the token still works; the profile is fetched on the next page load */
+    }
+
+    const target = pending.return_to || config.homeUrl;
+    try {
+      localStorage.setItem(RETURN_KEY, target);
+    } catch (error) {
+      /* ignore */
+    }
+    return target;
+  }
+
+  function logout() {
+    clearSession();
+    return Promise.resolve();
+  }
+
+  function session() {
+    return readSession();
+  }
+
+  async function me() {
+    const user = await authorized("/api/me");
+    setUser(user);
+    return user;
+  }
+
+  /* ------------------------------------------------------------- actions */
+
+  async function starStatus() {
+    return authorized("/api/star");
+  }
+
+  async function setStar(starred) {
+    return authorized("/api/star", { method: starred ? "PUT" : "DELETE" });
+  }
+
+  async function repoInfo() {
+    return rawRequest("/api/repo");
+  }
+
+  async function listComments() {
+    const data = await rawRequest("/api/comments");
+    return data.comments || [];
+  }
+
+  async function thread(number) {
+    const data = await rawRequest("/api/comments/" + encodeURIComponent(number));
+    return data.replies || [];
+  }
+
+  async function postComment(text) {
+    return authorized("/api/comments", {
+      method: "POST",
+      body: { body: text },
+    });
+  }
+
+  async function postReply(number, text) {
+    return authorized(
+      "/api/comments/" + encodeURIComponent(number) + "/replies",
+      { method: "POST", body: { body: text } }
+    );
+  }
+
+  /* -------------------------------------------------------------- drafts */
+
+  function saveDraft(text) {
+    try {
+      localStorage.setItem(DRAFT_KEY, text);
+    } catch (error) {
+      /* ignore */
+    }
+  }
+
+  function loadDraft() {
+    try {
+      return localStorage.getItem(DRAFT_KEY) || "";
+    } catch (error) {
+      return "";
+    }
+  }
+
+  function clearDraft() {
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch (error) {
+      /* ignore */
+    }
+  }
+
+  function takeReturnTo() {
+    let value = "";
+    try {
+      value = localStorage.getItem(RETURN_KEY) || "";
+      localStorage.removeItem(RETURN_KEY);
+    } catch (error) {
+      value = "";
+    }
+    return value;
+  }
+
+  /* ------------------------------------------------------------- messages */
+
+  function messageFor(error) {
+    const code = error && error.code ? error.code : "request_failed";
+    const table = {
+      not_configured: "اتصال به سرور تأیید هویت هنوز تنظیم نشده است.",
+      unauthorized: "برای این کار باید با حساب GitHub وارد شوید.",
+      network_error: "ارتباط با سرور برقرار نشد. کمی بعد دوباره تلاش کنید.",
+      login_cancelled: "ورود به GitHub لغو شد.",
+      missing_code: "پاسخ ورود GitHub کامل نبود؛ دوباره تلاش کنید.",
+      missing_pending_login: "درخواست ورود منقضی شده است؛ دوباره دکمه ورود را بزنید.",
+      state_mismatch: "درخواست ورود معتبر نبود؛ دوباره تلاش کنید.",
+      too_many_requests: "درخواست‌ها زیاد شده‌اند؛ یک دقیقه بعد دوباره تلاش کنید.",
+      forbidden: "حساب شما اجازه انجام این کار را ندارد.",
+      repository_not_found: "مخزن GitHub در دسترس نیست.",
+      issues_disabled: "ثبت دیدگاه در مخزن غیرفعال است.",
+      validation_failed: "متن دیدگاه پذیرفته نشد؛ کوتاه‌تر بنویسید.",
+      invalid_body: "متن دیدگاه معتبر نیست.",
+      invalid_json: "درخواست معتبر نبود؛ صفحه را دوباره بارگذاری کنید.",
+      server_not_configured: "سرور دیدگاه‌ها هنوز کامل تنظیم نشده است.",
+      invalid_redirect_uri: "آدرس بازگشت ورود معتبر نیست.",
+    };
+    return table[code] || "انجام این کار ممکن نشد؛ کمی بعد دوباره تلاش کنید.";
+  }
+
+  window.TaKeyAuth = {
+    config,
+    configured,
+    login,
+    completeLogin,
+    logout,
+    session,
+    me,
+    ensureSession,
+    starStatus,
+    setStar,
+    repoInfo,
+    listComments,
+    thread,
+    postComment,
+    postReply,
+    saveDraft,
+    loadDraft,
+    clearDraft,
+    takeReturnTo,
+    messageFor,
+  };
+})();

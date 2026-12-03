@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#10120f">
+<title>ورود به GitHub | Golden Rial</title>
+<style>
+:root{--bg:#10120f;--surface:#191c17;--text:#f4f2e9;--muted:#a9ada2;--gold:#e4bd64;--acid:#dfff55;--line:#34382f}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--text);font-family:Tahoma,"Segoe UI",Arial,sans-serif;line-height:1.9;padding:24px}
+.box{width:min(460px,100%);background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:26px}
+h1{margin:0 0 10px;font-size:22px}p{margin:0;color:var(--muted);font-size:14px}
+.status{margin-top:16px;padding:12px 14px;border-radius:12px;background:#151714;border:1px dashed var(--line);font-size:13px;color:#d6d8d0}
+.status.error{border-color:#8a4a3a;color:#f0c2b6}
+.link{display:inline-block;margin-top:18px;background:var(--acid);color:#171a14;padding:10px 18px;border-radius:999px;font-weight:bold;font-size:13px;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>ورود به GitHub</h1>
+  <p>در حال کامل‌کردن ورود امن با حساب GitHub…</p>
+  <div class="status" id="status" role="status" aria-live="polite">در حال بررسی پاسخ GitHub…</div>
+  <a class="link" href="../index.html#comments" id="back" hidden>بازگشت به سایت</a>
+</div>
+<script>window.TAKEY_CONFIG = {
+  apiBase: window.TAKEY_CONFIG && window.TAKEY_CONFIG.apiBase || "https://takey-auth.SUBDOMAIN.workers.dev",
+  repo: "Iran-ian/TaKey",
+  commentTitle: "[دیدگاه سایت] نظر بازدیدکننده",
+  maxComment: 500,
+  callbackUrl: "https://iran-ian.github.io/TaKey/auth/callback.html",
+  homeUrl: "https://iran-ian.github.io/TaKey/"
+};</script>
+<script src="../assets/github-auth.js"></script>
+<script>
+(async () => {
+  const status = document.getElementById("status");
+  const back = document.getElementById("back");
+  try {
+    const target = await window.TaKeyAuth.completeLogin();
+    status.textContent = "ورود انجام شد. در حال بازگشت به سایت…";
+    location.replace(target || "../index.html#comments");
+  } catch (error) {
+    status.classList.add("error");
+    status.textContent = window.TaKeyAuth.messageFor(error);
+    back.hidden = false;
+  }
+})();
+</script>
+</body>
+</html>

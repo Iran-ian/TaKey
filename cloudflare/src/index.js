@@ -1,0 +1,571 @@
+/**
+ * takey-auth — Cloudflare Worker proxy for the TaKey site.
+ *
+ * The browser never talks to api.github.com for stars or comments any more.
+ * It sends the user's GitHub user access token to this Worker, and the Worker
+ * makes the GitHub REST calls with it.
+ *
+ * Secrets (wrangler secret put):
+ *   GITHUB_CLIENT_SECRET — never leaves this Worker.
+ */
+
+const GITHUB_API = "https://api.github.com";
+const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
+const COMMENT_TITLE = "[دیدگاه سایت] نظر بازدیدکننده";
+const MAX_COMMENT_LENGTH = 500;
+const USER_AGENT = "takey-auth-worker";
+
+/* ------------------------------------------------------------------ config */
+
+function config(env) {
+  return {
+    clientId: env.GITHUB_CLIENT_ID || "",
+    appId: env.GITHUB_APP_ID || "",
+    owner: env.GITHUB_REPO_OWNER || "Iran-ian",
+    repo: env.GITHUB_REPO_NAME || "TaKey",
+    callbackUrl: env.OAUTH_CALLBACK_URL || "https://iran-ian.github.io/TaKey/auth/callback.html",
+    allowedOrigins: String(env.ALLOWED_ORIGINS || "https://iran-ian.github.io")
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean),
+  };
+}
+
+function buildCors(request, cfg) {
+  const origin = request.headers.get("Origin") || "";
+  const allowed = cfg.allowedOrigins.includes(origin);
+  const headers = {
+    Vary: "Origin",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Max-Age": "86400",
+  };
+  if (allowed) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+}
+
+function json(body, status = 200, extra = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      ...extra,
+    },
+  });
+}
+
+function fail(message, status, extra = {}) {
+  return json({ error: message }, status, extra);
+}
+
+/* --------------------------------------------------------- rate limiting */
+
+const buckets = new Map();
+
+function rateLimit(key, limit, windowMs) {
+  const now = Date.now();
+  const bucket = buckets.get(key);
+  if (!bucket || now > bucket.reset) {
+    buckets.set(key, { count: 1, reset: now + windowMs });
+    return true;
+  }
+  if (bucket.count >= limit) return false;
+  bucket.count += 1;
+  return true;
+}
+
+function clientKey(request, name) {
+  const ip =
+    request.headers.get("CF-Connecting-IP") ||
+    request.headers.get("X-Forwarded-For") ||
+    "unknown";
+  return name + ":" + ip;
+}
+
+/* ------------------------------------------------------------- validation */
+
+const CODE_PATTERN = /^[A-Za-z0-9._-]{8,128}$/;
+const STATE_PATTERN = /^[A-Za-z0-9._-]{8,128}$/;
+const VERIFIER_PATTERN = /^[A-Za-z0-9\-._~]{43,128}$/;
+const TOKEN_PATTERN = /^gh[a-z]_[A-Za-z0-9_]{20,}$/;
+const ISSUE_NUMBER_PATTERN = /^[1-9][0-9]{0,9}$/;
+
+function bearerToken(request) {
+  const header = request.headers.get("Authorization") || "";
+  const match = /^Bearer\s+(\S+)$/.exec(header);
+  if (!match) return "";
+  return TOKEN_PATTERN.test(match[1]) ? match[1] : "";
+}
+
+function cleanComment(value) {
+  if (typeof value !== "string") return { error: "متن دیدگاه باید متن باشد." };
+  const text = value.replace(/\r\n/g, "\n").trim();
+  if (!text) return { error: "متن دیدگاه خالی است." };
+  if (text.length > MAX_COMMENT_LENGTH) {
+    return { error: "متن دیدگاه باید حداکثر ۵۰۰ نویسه باشد." };
+  }
+  return { text };
+}
+
+/* --------------------------------------------------------------- GitHub */
+
+async function github(path, token, init = {}) {
+  const response = await fetch(GITHUB_API + path, {
+    method: init.method || "GET",
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: "token " + token,
+      "User-Agent": USER_AGENT,
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(init.body ? { "Content-Type": "application/json" } : {}),
+    },
+    body: init.body,
+    cf: { cacheTtl: 0 },
+  });
+  return response;
+}
+
+async function githubJson(path, token, init) {
+  const response = await github(path, token, init);
+  if (response.status === 204) return { response, data: null };
+  let data = null;
+  try {
+    data = await response.json();
+  } catch (error) {
+    data = null;
+  }
+  return { response, data };
+}
+
+async function tokenRequest(payload) {
+  const body = new URLSearchParams(payload);
+  body.set("client_id", payload.client_id);
+  const response = await fetch(GITHUB_TOKEN_URL, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": USER_AGENT,
+    },
+    body,
+    cf: { cacheTtl: 0 },
+  });
+  let data = null;
+  try {
+    data = await response.json();
+  } catch (error) {
+    data = null;
+  }
+  return { response, data };
+}
+
+function tokenResponse(data) {
+  if (!data || data.error) {
+    return {
+      error: (data && (data.error_description || data.error)) || "exchange_failed",
+    };
+  }
+  if (!data.access_token) return { error: "missing_access_token" };
+  const expiresIn = Number(data.expires_in) || 0;
+  return {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token || null,
+    token_type: data.token_type || "bearer",
+    scope: data.scope || "",
+    expires_in: expiresIn,
+    expires_at: expiresIn ? Date.now() + expiresIn * 1000 : 0,
+  };
+}
+
+/* ----------------------------------------------------------- repository */
+
+function repoPath(cfg) {
+  return "/repos/" + cfg.owner + "/" + cfg.repo;
+}
+
+async function repoInfo(cfg) {
+  const response = await fetch(GITHUB_API + repoPath(cfg), {
+    headers: {
+      Accept: "application/vnd.github+json",
+      "User-Agent": USER_AGENT,
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+    cf: { cacheTtl: 60 },
+  });
+  if (!response.ok) return null;
+  try {
+    return await response.json();
+  } catch (error) {
+    return null;
+  }
+}
+
+function publicIssue(issue) {
+  return {
+    number: issue.number,
+    title: issue.title,
+    body: issue.body || "",
+    created_at: issue.created_at,
+    html_url: issue.html_url,
+    comments: issue.comments || 0,
+    user: issue.user
+      ? {
+          login: issue.user.login,
+          avatar_url: issue.user.avatar_url,
+          html_url: issue.user.html_url,
+        }
+      : null,
+  };
+}
+
+async function listComments(cfg) {
+  const url =
+    GITHUB_API +
+    repoPath(cfg) +
+    "/issues?state=all&sort=created&direction=desc&per_page=100";
+  const response = await fetch(url, {
+    headers: {
+      Accept: "application/vnd.github+json",
+      "User-Agent": USER_AGENT,
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+    cf: { cacheTtl: 60 },
+  });
+  if (!response.ok) return { error: true, status: response.status };
+  let issues = [];
+  try {
+    issues = await response.json();
+  } catch (error) {
+    return { error: true, status: 502 };
+  }
+  if (!Array.isArray(issues)) return { error: true, status: 502 };
+  return {
+    comments: issues
+      .filter((issue) => !issue.pull_request && issue.title === COMMENT_TITLE)
+      .map(publicIssue),
+  };
+}
+
+/* -------------------------------------------------------------- handlers */
+
+async function readJson(request) {
+  const type = request.headers.get("Content-Type") || "";
+  if (!type.includes("application/json")) return null;
+  try {
+    return await request.json();
+  } catch (error) {
+    return null;
+  }
+}
+
+async function handleExchange(request, env, cfg) {
+  const secret = env.GITHUB_CLIENT_SECRET || "";
+  if (!secret) return fail("server_not_configured", 503);
+  if (!rateLimit(clientKey(request, "exchange"), 20, 60_000)) {
+    return fail("too_many_requests", 429);
+  }
+  const body = await readJson(request);
+  if (!body) return fail("invalid_json", 400);
+  const code = String(body.code || "");
+  const verifier = String(body.code_verifier || "");
+  const redirectUri = String(body.redirect_uri || cfg.callbackUrl);
+  if (!CODE_PATTERN.test(code)) return fail("invalid_code", 400);
+  if (!VERIFIER_PATTERN.test(verifier)) return fail("invalid_code_verifier", 400);
+  if (redirectUri !== cfg.callbackUrl) return fail("invalid_redirect_uri", 400);
+
+  const { data } = await tokenRequest({
+    client_id: cfg.clientId,
+    client_secret: secret,
+    code,
+    redirect_uri: redirectUri,
+    code_verifier: verifier,
+  });
+  const tokens = tokenResponse(data);
+  if (tokens.error) return fail(tokens.error, 400);
+  return json(tokens);
+}
+
+async function handleRefresh(request, env, cfg) {
+  const secret = env.GITHUB_CLIENT_SECRET || "";
+  if (!secret) return fail("server_not_configured", 503);
+  if (!rateLimit(clientKey(request, "refresh"), 30, 60_000)) {
+    return fail("too_many_requests", 429);
+  }
+  const body = await readJson(request);
+  if (!body) return fail("invalid_json", 400);
+  const refreshToken = String(body.refresh_token || "");
+  if (!TOKEN_PATTERN.test(refreshToken)) return fail("invalid_refresh_token", 400);
+
+  const { data } = await tokenRequest({
+    client_id: cfg.clientId,
+    client_secret: secret,
+    grant_type: "refresh_token",
+    refresh_token: refreshToken,
+  });
+  const tokens = tokenResponse(data);
+  if (tokens.error) return fail(tokens.error, 400);
+  return json(tokens);
+}
+
+async function handleMe(request, cfg) {
+  const token = bearerToken(request);
+  if (!token) return fail("unauthorized", 401);
+  const { response, data } = await githubJson("/user", token);
+  if (response.status === 401) return fail("unauthorized", 401);
+  if (!response.ok || !data) return fail("github_error", 502);
+
+  let installation = null;
+  try {
+    const installs = await githubJson("/user/installations", token);
+    if (installs.response.ok && installs.data && Array.isArray(installs.data.installations)) {
+      for (const item of installs.data.installations) {
+        const repos = await githubJson(
+          "/user/installations/" + item.id + "/repositories?per_page=100",
+          token
+        );
+        const list = repos.data && repos.data.repositories;
+        if (Array.isArray(list)) {
+          const hit = list.find(
+            (repo) =>
+              repo.name.toLowerCase() === cfg.repo.toLowerCase() &&
+              repo.owner &&
+              repo.owner.login.toLowerCase() === cfg.owner.toLowerCase()
+          );
+          if (hit) {
+            installation = { id: item.id, repository_selection: item.repository_selection };
+            break;
+          }
+        }
+      }
+    }
+  } catch (error) {
+    installation = null;
+  }
+
+  return json({
+    login: data.login,
+    name: data.name || data.login,
+    avatar_url: data.avatar_url,
+    html_url: data.html_url,
+    can_comment: Boolean(installation),
+    installation,
+  });
+}
+
+async function handleStarGet(request, cfg) {
+  const token = bearerToken(request);
+  if (!token) return fail("unauthorized", 401);
+  const { response } = await githubJson(
+    "/user/starred/" + cfg.owner + "/" + cfg.repo,
+    token
+  );
+  if (response.status === 204) return json({ starred: true });
+  if (response.status === 404) return json({ starred: false });
+  if (response.status === 401) return fail("unauthorized", 401);
+  return fail("github_error", 502);
+}
+
+async function handleStarWrite(request, cfg, starred) {
+  const token = bearerToken(request);
+  if (!token) return fail("unauthorized", 401);
+  if (!rateLimit(clientKey(request, "star"), 30, 60_000)) {
+    return fail("too_many_requests", 429);
+  }
+  const { response } = await githubJson(
+    "/user/starred/" + cfg.owner + "/" + cfg.repo,
+    token,
+    { method: starred ? "PUT" : "DELETE" }
+  );
+  if (response.status === 401) return fail("unauthorized", 401);
+  if (response.status === 204) {
+    const repo = await repoInfo(cfg);
+    return json({
+      starred,
+      stargazers_count: repo ? repo.stargazers_count : null,
+    });
+  }
+  if (response.status === 404) return fail("repository_not_found", 404);
+  if (response.status === 403) return fail("forbidden", 403);
+  return fail("github_error", 502);
+}
+
+async function handleCommentCreate(request, cfg) {
+  const token = bearerToken(request);
+  if (!token) return fail("unauthorized", 401);
+  if (!rateLimit(clientKey(request, "comment"), 10, 60_000)) {
+    return fail("too_many_requests", 429);
+  }
+  const body = await readJson(request);
+  if (!body) return fail("invalid_json", 400);
+  const comment = cleanComment(body.body);
+  if (comment.error) return fail(comment.error, 400);
+
+  const { response, data } = await githubJson(repoPath(cfg) + "/issues", token, {
+    method: "POST",
+    body: JSON.stringify({ title: COMMENT_TITLE, body: comment.text }),
+  });
+  if (response.status === 401) return fail("unauthorized", 401);
+  if (response.status === 403) return fail("forbidden", 403);
+  if (response.status === 404) return fail("repository_not_found", 404);
+  if (response.status === 410) return fail("issues_disabled", 410);
+  if (response.status === 422) return fail("validation_failed", 422);
+  if (!response.ok || !data) return fail("github_error", 502);
+  return json({ comment: publicIssue(data) }, 201);
+}
+
+async function handleReplyCreate(request, cfg, number) {
+  const token = bearerToken(request);
+  if (!token) return fail("unauthorized", 401);
+  if (!ISSUE_NUMBER_PATTERN.test(number)) return fail("invalid_issue_number", 400);
+  if (!rateLimit(clientKey(request, "reply"), 10, 60_000)) {
+    return fail("too_many_requests", 429);
+  }
+  const body = await readJson(request);
+  if (!body) return fail("invalid_json", 400);
+  const comment = cleanComment(body.body);
+  if (comment.error) return fail(comment.error, 400);
+
+  const { response, data } = await githubJson(
+    repoPath(cfg) + "/issues/" + number + "/comments",
+    token,
+    {
+      method: "POST",
+      body: JSON.stringify({ body: comment.text }),
+    }
+  );
+  if (response.status === 401) return fail("unauthorized", 401);
+  if (response.status === 403) return fail("forbidden", 403);
+  if (response.status === 404) return fail("issue_not_found", 404);
+  if (response.status === 410) return fail("issues_disabled", 410);
+  if (response.status === 422) return fail("validation_failed", 422);
+  if (!response.ok || !data) return fail("github_error", 502);
+  return json(
+    {
+      reply: {
+        id: data.id,
+        body: data.body || "",
+        created_at: data.created_at,
+        html_url: data.html_url,
+        user: data.user
+          ? {
+              login: data.user.login,
+              avatar_url: data.user.avatar_url,
+              html_url: data.user.html_url,
+            }
+          : null,
+      },
+    },
+    201
+  );
+}
+
+async function handleThreadGet(request, cfg, number) {
+  if (!ISSUE_NUMBER_PATTERN.test(number)) return fail("invalid_issue_number", 400);
+  const { response, data } = await githubJson(
+    repoPath(cfg) + "/issues/" + number + "/comments?per_page=100"
+  );
+  if (!response.ok) return fail("github_error", 502);
+  if (!Array.isArray(data)) return fail("github_error", 502);
+  return json({
+    replies: data.map((item) => ({
+      id: item.id,
+      body: item.body || "",
+      created_at: item.created_at,
+      html_url: item.html_url,
+      user: item.user
+        ? {
+            login: item.user.login,
+            avatar_url: item.user.avatar_url,
+            html_url: item.user.html_url,
+          }
+        : null,
+    })),
+  });
+}
+
+/* ----------------------------------------------------------------- router */
+
+export default {
+  async fetch(request, env) {
+    const cfg = config(env);
+    const url = new URL(request.url);
+    const cors = buildCors(request, cfg);
+    const method = request.method;
+
+    if (method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: cors });
+    }
+
+    const origin = request.headers.get("Origin");
+    if (origin && !cfg.allowedOrigins.includes(origin)) {
+      return fail("origin_not_allowed", 403, cors);
+    }
+
+    const path = url.pathname.replace(/\/+$/, "") || "/";
+
+    try {
+      let response;
+
+      if (path === "/health" && method === "GET") {
+        response = json({ ok: true, service: "takey-auth", time: new Date().toISOString() });
+      } else if (path === "/config" && method === "GET") {
+        response = json({
+          client_id: cfg.clientId,
+          app_id: cfg.appId,
+          repo: cfg.owner + "/" + cfg.repo,
+          callback_url: cfg.callbackUrl,
+          comment_title: COMMENT_TITLE,
+          max_comment_length: MAX_COMMENT_LENGTH,
+        });
+      } else if (path === "/oauth/exchange" && method === "POST") {
+        response = await handleExchange(request, env, cfg);
+      } else if (path === "/oauth/refresh" && method === "POST") {
+        response = await handleRefresh(request, env, cfg);
+      } else if (path === "/api/me" && method === "GET") {
+        response = await handleMe(request, cfg);
+      } else if (path === "/api/repo" && method === "GET") {
+        const repo = await repoInfo(cfg);
+        if (!repo) {
+          response = fail("github_error", 502);
+        } else {
+          response = json({
+            full_name: repo.full_name,
+            html_url: repo.html_url,
+            stargazers_count: repo.stargazers_count,
+            forks_count: repo.forks_count,
+            open_issues_count: repo.open_issues_count,
+            private: repo.private,
+          });
+        }
+      } else if (path === "/api/star" && method === "GET") {
+        response = await handleStarGet(request, cfg);
+      } else if (path === "/api/star" && method === "PUT") {
+        response = await handleStarWrite(request, cfg, true);
+      } else if (path === "/api/star" && method === "DELETE") {
+        response = await handleStarWrite(request, cfg, false);
+      } else if (path === "/api/comments" && method === "GET") {
+        const result = await listComments(cfg);
+        response = result.error
+          ? fail("github_error", 502)
+          : json({ comments: result.comments });
+      } else if (path === "/api/comments" && method === "POST") {
+        response = await handleCommentCreate(request, cfg);
+      } else if (/^\/api\/comments\/[^/]+$/.test(path) && method === "GET") {
+        response = await handleThreadGet(request, cfg, path.split("/").pop());
+      } else if (/^\/api\/comments\/[^/]+\/replies$/.test(path) && method === "POST") {
+        response = await handleReplyCreate(request, cfg, path.split("/")[3]);
+      } else {
+        response = fail("not_found", 404);
+      }
+
+      const headers = new Headers(response.headers);
+      for (const [key, value] of Object.entries(cors)) headers.set(key, value);
+      return new Response(response.body, { status: response.status, headers });
+    } catch (error) {
+      console.error("takey-auth failure", error && error.message);
+      return fail("internal_error", 500, cors);
+    }
+  },
+};
