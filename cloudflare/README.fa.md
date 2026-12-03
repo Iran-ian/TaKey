@@ -23,6 +23,10 @@ App مورد استفاده: **Ta Key Connect** — App ID `6043445`، Client ID
 
 ## استقرار
 
+راه ساده (GitHub Actions): Secretهای `CLOUDFLARE_API_TOKEN`، `CLOUDFLARE_ACCOUNT_ID` و `GITHUB_CLIENT_SECRET` را در **Settings → Secrets and variables → Actions** مخزن بگذارید. workflow `deploy-worker.yml` با هر push روی `master` یا از تب Actions (Run workflow) اجرا می‌شود، Worker را Deploy می‌کند، Secret را ست می‌کند و آدرس Worker را خودکار در `apiBase` (`index.html` و `auth/callback.html`) می‌نویسد و کامیت می‌کند.
+
+راه دستی:
+
 ```bash
 cd cloudflare
 npm install
