@@ -96,10 +96,12 @@ jobs:
           printf '%s' "$GITHUB_CLIENT_SECRET" | npx wrangler secret put GITHUB_CLIENT_SECRET
 
       - name: Write the Worker URL into the site config
-        env:
-          WORKERS_SUBDOMAIN: ${{ env.WORKERS_SUBDOMAIN }}
         run: |
           set -euo pipefail
+          if [ -z "${WORKERS_SUBDOMAIN:-}" ]; then
+            echo "::error::The workers.dev subdomain is empty."
+            exit 1
+          fi
           WORKER_URL="https://takey-auth.${WORKERS_SUBDOMAIN}.workers.dev"
           echo "Deployed Worker: $WORKER_URL"
           sed -i -E 's#https://takey-auth[^"]*workers\.dev#'"$WORKER_URL"'#g' index.html auth/callback.html
