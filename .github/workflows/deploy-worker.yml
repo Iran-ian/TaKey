@@ -38,30 +38,40 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          set -euo pipefail
-          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain"
-          sub=$(curl -fsSL -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" \
-            | grep -o '"subdomain":"[^"]*"' | head -n 1 | cut -d'"' -f4 || true)
-          if [ -z "$sub" ]; then
-            for candidate in takey-auth takey-auth-site takeyiran; do
-              body=$(printf '{"subdomain":"%s"}' "$candidate")
-              sub=$(curl -sS -X PUT \
-                -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-                -H "Content-Type: application/json" \
-                --data "$body" "$api" \
-                | grep -o '"subdomain":"[^"]*"' | head -n 1 | cut -d'"' -f4 || true)
-              if [ -n "$sub" ]; then
-                echo "Registered workers.dev subdomain: $sub"
-                break
-              fi
-            done
-          fi
-          if [ -z "$sub" ]; then
-            echo "::error::Could not read or register a workers.dev subdomain for this account."
-            exit 1
-          fi
-          echo "Using workers.dev subdomain: $sub"
-          echo "WORKERS_SUBDOMAIN=$sub" >> "$GITHUB_ENV"
+          mkdir -p cloudflare
+          (
+            set -euo pipefail
+            api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain"
+            read_sub() { grep -o '"subdomain":"[^"]*"' | head -n 1 | cut -d'"' -f4 || true; }
+
+            echo "GET $api"
+            get_out=$(curl -sS -w '\nHTTP %{http_code}\n' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" || true)
+            echo "$get_out"
+            sub=$(printf '%s' "$get_out" | read_sub)
+
+            if [ -z "$sub" ]; then
+              for candidate in takey-auth takey-auth-site takeyiran; do
+                echo "PUT subdomain=$candidate"
+                put_out=$(curl -sS -w '\nHTTP %{http_code}\n' -X PUT \
+                  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+                  -H "Content-Type: application/json" \
+                  --data "{\"subdomain\":\"$candidate\"}" "$api" || true)
+                echo "$put_out"
+                sub=$(printf '%s' "$put_out" | read_sub)
+                if [ -n "$sub" ]; then
+                  echo "Registered workers.dev subdomain: $sub"
+                  break
+                fi
+              done
+            fi
+
+            if [ -z "$sub" ]; then
+              echo "::error::Could not read or register a workers.dev subdomain for this account."
+              exit 1
+            fi
+            echo "Using workers.dev subdomain: $sub"
+            echo "WORKERS_SUBDOMAIN=$sub" >> "$GITHUB_ENV"
+          ) 2>&1 | tee cloudflare/subdomain.log
 
       - name: Deploy Worker
         working-directory: cloudflare
@@ -114,7 +124,7 @@ jobs:
             echo 'Deploy output from GitHub Actions:'
             echo
             echo '```'
-            cat cloudflare/whoami.log cloudflare/deploy.log 2>/dev/null | sed -E 's/[A-Za-z0-9_-]{40,}/<redacted>/g'
+            cat cloudflare/subdomain.log cloudflare/whoami.log cloudflare/deploy.log 2>/dev/null | sed -E 's/[A-Za-z0-9_-]{40,}/<redacted>/g'
             echo '```'
           } > cloudflare/last-deploy.log
           git config user.name "github-actions[bot]"
