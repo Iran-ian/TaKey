@@ -267,7 +267,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
       starNote.appendChild(starHint);
     }
     starHint.textContent =
-      "اپ Ta Key Connect اجازهٔ ستاره‌دادن ندارد؛ در تنظیمات اپ، Account permissions → Starring را روی Read and write بگذارید، اپ را روی حساب Iran-ian نصب کنید و یک بار خارج و دوباره وارد شوید." +
+      "اپ Ta Key Connect اجازهٔ ستاره‌دادن ندارد؛ اپ را روی حساب Iran-ian نصب کنید (github.com/apps/ta-key-connect/installations/new)، در تنظیمات اپ Account permissions → Starring روی Read and write باشد و یک بار خارج و دوباره وارد شوید." +
       (githubMessage ? " (پاسخ گیت‌هاب: " + githubMessage + ")" : "");
   }
 
@@ -521,7 +521,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
     }
     if (session && session.user && session.user.can_comment === false) {
       setStatus(
-        "اپ Ta Key Connect روی مخزن TaKey دسترسی Issues ندارد؛ در تنظیمات اپ Repository permissions → Issues را روی Read and write بگذارید، اپ را نصب کنید و یک بار خارج و دوباره وارد شوید.",
+        "اپ Ta Key Connect روی مخزن TaKey نصب نیست یا دسترسی Issues ندارد؛ اپ را روی حساب Iran-ian با دسترسی به TaKey نصب کنید (github.com/apps/ta-key-connect/installations/new)، Repository permissions → Issues روی Read and write باشد و یک بار خارج و دوباره وارد شوید.",
         true
       );
     }

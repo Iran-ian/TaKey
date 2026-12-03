@@ -388,9 +388,11 @@ async function handleStarGet(request, cfg) {
   );
   if (response.status === 204) return json({ starred: true, allowed: true });
   if (response.status === 404) return json({ starred: false, allowed: true });
-  // A denied probe is not an error for the page: it only means starring is
+  // An expired token must still refresh on the page, so 401 stays an error.
+  if (response.status === 401) return githubDenied(response, data, "star");
+  // A refusal is not an error for the page: it only means starring is
   // unavailable, so answer 200 with the reason instead of throwing.
-  if (response.status === 401 || response.status === 403) {
+  if (response.status === 403) {
     return json({ ...deniedBody(response, data, "star"), starred: false, allowed: false });
   }
   return fail("github_error", 502);
