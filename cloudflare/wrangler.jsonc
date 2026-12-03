@@ -9,8 +9,8 @@
     "enabled": true
   },
   "vars": {
-    "GITHUB_CLIENT_ID": "Iv23liIjGwQb13VXOHum",
-    "GITHUB_APP_ID": "6032373",
+    "GITHUB_CLIENT_ID": "Iv23liUs1G6pYZdwNU0u",
+    "GITHUB_APP_ID": "6043445",
     "GITHUB_REPO_OWNER": "Iran-ian",
     "GITHUB_REPO_NAME": "TaKey",
     "OAUTH_CALLBACK_URL": "https://iran-ian.github.io/TaKey/auth/callback.html",

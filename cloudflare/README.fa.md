@@ -8,9 +8,11 @@
 - توکن هر کاربر فقط در `localStorage` مرورگر خودش است و فقط برای همان کاربر استفاده می‌شود؛ Worker هیچ توکنی را ذخیره یا لاگ نمی‌کند.
 - نام Worker: `takey-auth`، آدرس: `https://takey-auth.<subdomain>.workers.dev`.
 
-## تنظیم GitHub App («GoldenRial Connect»)
+## تنظیم GitHub App («Ta Key Connect»)
 
-در صفحهٔ App (Settings → Developer settings → GitHub Apps → GoldenRial Connect):
+App مورد استفاده: **Ta Key Connect** — App ID `6043445`، Client ID `Iv23liUs1G6pYZdwNU0u`، صفحهٔ عمومی: https://github.com/apps/ta-key-connect
+
+در صفحهٔ App (Settings → Developer settings → GitHub Apps → Ta Key Connect):
 
 1. **User authorization callback URL**: `https://iran-ian.github.io/TaKey/auth/callback.html` (باید بایت‌به‌بایت همین باشد).
 2. **Account permissions → Starring: Read and write**. (این مجوز «کاربر» است، نه مجوز مخزن؛ ستاره عملی روی حساب کاربر است.)
