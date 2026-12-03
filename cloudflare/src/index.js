@@ -60,6 +60,31 @@ function fail(message, status, extra = {}) {
   return json({ error: message }, status, extra);
 }
 
+/**
+ * GitHub refused the call. Pass its own reason through so the page can tell
+ * the user which app permission is missing, instead of "forbidden".
+ */
+function deniedBody(response, data, action) {
+  const list = (value) =>
+    String(value || "")
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+  return {
+    error: response.status === 401 ? "unauthorized" : "forbidden",
+    action,
+    message: (data && data.message) || "",
+    documentation_url: (data && data.documentation_url) || "",
+    accepted_permissions: list(response.headers.get("X-Accepted-GitHub-Permissions")),
+    oauth_scopes: list(response.headers.get("X-OAuth-Scopes")),
+    app_permission_required: true,
+  };
+}
+
+function githubDenied(response, data, action) {
+  return json(deniedBody(response, data, action), response.status);
+}
+
 /* --------------------------------------------------------- rate limiting */
 
 const buckets = new Map();
@@ -357,13 +382,17 @@ async function handleMe(request, cfg) {
 async function handleStarGet(request, cfg) {
   const token = bearerToken(request);
   if (!token) return fail("unauthorized", 401);
-  const { response } = await githubJson(
+  const { response, data } = await githubJson(
     "/user/starred/" + cfg.owner + "/" + cfg.repo,
     token
   );
-  if (response.status === 204) return json({ starred: true });
-  if (response.status === 404) return json({ starred: false });
-  if (response.status === 401) return fail("unauthorized", 401);
+  if (response.status === 204) return json({ starred: true, allowed: true });
+  if (response.status === 404) return json({ starred: false, allowed: true });
+  // A denied probe is not an error for the page: it only means starring is
+  // unavailable, so answer 200 with the reason instead of throwing.
+  if (response.status === 401 || response.status === 403) {
+    return json({ ...deniedBody(response, data, "star"), starred: false, allowed: false });
+  }
   return fail("github_error", 502);
 }
 
@@ -373,12 +402,11 @@ async function handleStarWrite(request, cfg, starred) {
   if (!rateLimit(clientKey(request, "star"), 30, 60_000)) {
     return fail("too_many_requests", 429);
   }
-  const { response } = await githubJson(
+  const { response, data } = await githubJson(
     "/user/starred/" + cfg.owner + "/" + cfg.repo,
     token,
     { method: starred ? "PUT" : "DELETE" }
   );
-  if (response.status === 401) return fail("unauthorized", 401);
   if (response.status === 204) {
     const repo = await repoInfo(cfg);
     return json({
@@ -386,8 +414,10 @@ async function handleStarWrite(request, cfg, starred) {
       stargazers_count: repo ? repo.stargazers_count : null,
     });
   }
+  if (response.status === 401 || response.status === 403) {
+    return githubDenied(response, data, "star");
+  }
   if (response.status === 404) return fail("repository_not_found", 404);
-  if (response.status === 403) return fail("forbidden", 403);
   return fail("github_error", 502);
 }
 
@@ -406,8 +436,9 @@ async function handleCommentCreate(request, cfg) {
     method: "POST",
     body: JSON.stringify({ title: COMMENT_TITLE, body: comment.text }),
   });
-  if (response.status === 401) return fail("unauthorized", 401);
-  if (response.status === 403) return fail("forbidden", 403);
+  if (response.status === 401 || response.status === 403) {
+    return githubDenied(response, data, "comment");
+  }
   if (response.status === 404) return fail("repository_not_found", 404);
   if (response.status === 410) return fail("issues_disabled", 410);
   if (response.status === 422) return fail("validation_failed", 422);
@@ -435,8 +466,9 @@ async function handleReplyCreate(request, cfg, number) {
       body: JSON.stringify({ body: comment.text }),
     }
   );
-  if (response.status === 401) return fail("unauthorized", 401);
-  if (response.status === 403) return fail("forbidden", 403);
+  if (response.status === 401 || response.status === 403) {
+    return githubDenied(response, data, "reply");
+  }
   if (response.status === 404) return fail("issue_not_found", 404);
   if (response.status === 410) return fail("issues_disabled", 410);
   if (response.status === 422) return fail("validation_failed", 422);

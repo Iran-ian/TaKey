@@ -152,7 +152,9 @@
     }
     if (!response.ok) {
       const code = (data && data.error) || "request_failed";
-      throw new AuthError(code, response.status);
+      const error = new AuthError(code, response.status);
+      error.detail = data;
+      throw error;
     }
     return data;
   }
@@ -397,8 +399,38 @@
 
   /* ------------------------------------------------------------- messages */
 
+  const APP_NAME = "Ta Key Connect";
+
+  function permissionHint(error) {
+    const detail = error && error.detail;
+    if (!detail || typeof detail !== "object") return "";
+    if (detail.action === "star") {
+      return (
+        "برای ستاره‌دادن، در تنظیمات اپ " +
+        APP_NAME +
+        " دسترسی Account permissions → Starring را روی Read and write بگذارید، اپ را روی حساب Iran-ian نصب کنید و یک بار خارج و دوباره وارد شوید."
+      );
+    }
+    if (detail.action === "comment" || detail.action === "reply") {
+      return (
+        "برای ثبت دیدگاه، در تنظیمات اپ " +
+        APP_NAME +
+        " دسترسی Repository permissions → Issues را روی Read and write بگذارید، اپ را روی مخزن TaKey نصب کنید و یک بار خارج و دوباره وارد شوید."
+      );
+    }
+    return "";
+  }
+
   function messageFor(error) {
     const code = error && error.code ? error.code : "request_failed";
+    if (code === "forbidden" || (error && error.status === 403)) {
+      const hint = permissionHint(error);
+      const reason =
+        error && error.detail && error.detail.message
+          ? " (پاسخ گیت‌هاب: " + error.detail.message + ")"
+          : "";
+      return (hint || "حساب شما اجازه انجام این کار را ندارد.") + reason;
+    }
     const table = {
       not_configured: "اتصال به سرور تأیید هویت هنوز تنظیم نشده است.",
       unauthorized: "برای این کار باید با حساب GitHub وارد شوید.",
