@@ -38,26 +38,26 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
+          set -o pipefail
           mkdir -p cloudflare
           (
             set -euo pipefail
             api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain"
-            read_sub() { grep -o '"subdomain":"[^"]*"' | head -n 1 | cut -d'"' -f4 || true; }
 
             echo "GET $api"
-            get_out=$(curl -sS -w '\nHTTP %{http_code}\n' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" || true)
+            get_out=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" || true)
             echo "$get_out"
-            sub=$(printf '%s' "$get_out" | read_sub)
+            sub=$(printf '%s' "$get_out" | jq -r '.result.subdomain // empty' 2>/dev/null || true)
 
             if [ -z "$sub" ]; then
               for candidate in takey-auth takey-auth-site takeyiran; do
                 echo "PUT subdomain=$candidate"
-                put_out=$(curl -sS -w '\nHTTP %{http_code}\n' -X PUT \
+                put_out=$(curl -sS -X PUT \
                   -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
                   -H "Content-Type: application/json" \
                   --data "{\"subdomain\":\"$candidate\"}" "$api" || true)
                 echo "$put_out"
-                sub=$(printf '%s' "$put_out" | read_sub)
+                sub=$(printf '%s' "$put_out" | jq -r '.result.subdomain // empty' 2>/dev/null || true)
                 if [ -n "$sub" ]; then
                   echo "Registered workers.dev subdomain: $sub"
                   break
