@@ -515,11 +515,29 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
         auth.logout();
       }
     }
-    if (session && session.user && session.user.can_comment === false) {
-      setStatus(
-        "اپ Ta Key Connect روی مخزن TaKey نصب نیست یا دسترسی Issues ندارد؛ اپ را روی حساب Iran-ian با دسترسی به TaKey نصب کنید (github.com/apps/ta-key-connect/installations/new)، Repository permissions → Issues روی Read and write باشد و یک بار خارج و دوباره وارد شوید.",
-        true
-      );
+    if (
+      session &&
+      session.user &&
+      session.user.can_comment === false &&
+      (session.user.installation_state === "none" ||
+        session.user.installation_state === "repo_missing")
+    ) {
+      const on = session.user.installed_on;
+      if (session.user.installation_state === "repo_missing") {
+        setStatus(
+          "اپ Ta Key Connect روی حساب @" +
+            (on || session.user.login || "شما") +
+            " نصب است ولی به مخزن TaKey دسترسی ندارد؛ در github.com/settings/installations مخزن TaKey (یا All repositories) را برایش انتخاب کنید.",
+          true
+        );
+      } else {
+        setStatus(
+          "اپ Ta Key Connect روی حساب واردشده (" +
+            (session.user.login || "شما") +
+            ") نصب نیست؛ آن را روی همین حساب نصب کنید و یک بار خارج و دوباره وارد شوید: github.com/apps/ta-key-connect/installations/new",
+          true
+        );
+      }
     }
     renderAuth();
     renderStarUI();

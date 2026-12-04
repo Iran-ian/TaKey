@@ -355,10 +355,20 @@ async function handleMe(request, cfg) {
   if (!response.ok || !data) return fail("github_error", 502);
 
   let installation = null;
+  // "none": the app is not installed on this account, "repo_missing":
+  // installed but without access to the repository, "ready", or "unknown"
+  // when GitHub will not say (a classic token cannot list installations).
+  let installationState = "unknown";
+  let installedOn = "";
   try {
     const installs = await githubJson("/user/installations", token);
     if (installs.response.ok && installs.data && Array.isArray(installs.data.installations)) {
-      for (const item of installs.data.installations) {
+      const items = installs.data.installations;
+      installationState = items.length ? "repo_missing" : "none";
+      for (const item of items) {
+        if (!installedOn && item.account && item.account.login) {
+          installedOn = item.account.login;
+        }
         const repos = await githubJson(
           "/user/installations/" + item.id + "/repositories?per_page=100",
           token
@@ -373,6 +383,8 @@ async function handleMe(request, cfg) {
           );
           if (hit) {
             installation = { id: item.id, repository_selection: item.repository_selection };
+            installationState = "ready";
+            installedOn = item.account && item.account.login ? item.account.login : installedOn;
             break;
           }
         }
@@ -380,6 +392,7 @@ async function handleMe(request, cfg) {
     }
   } catch (error) {
     installation = null;
+    installationState = "unknown";
   }
 
   return json({
@@ -388,6 +401,8 @@ async function handleMe(request, cfg) {
     avatar_url: data.avatar_url,
     html_url: data.html_url,
     can_comment: Boolean(installation),
+    installation_state: installationState,
+    installed_on: installedOn,
     installation,
   });
 }

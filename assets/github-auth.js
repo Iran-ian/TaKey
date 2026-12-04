@@ -422,9 +422,9 @@
     }
     if (detail.action === "comment" || detail.action === "reply") {
       return (
-        "برای ثبت دیدگاه، در تنظیمات اپ " +
+        "برای ثبت دیدگاه، اپ " +
         APP_NAME +
-        " دسترسی Repository permissions → Issues را روی Read and write بگذارید، اپ را روی مخزن TaKey نصب کنید و یک بار خارج و دوباره وارد شوید."
+        " باید روی حساب واردشده با دسترسی Issues (Read and write) و دسترسی مخزن TaKey نصب باشد؛ سپس یک بار خارج و دوباره وارد شوید: github.com/settings/installations"
       );
     }
     return "";
