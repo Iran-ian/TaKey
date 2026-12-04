@@ -1,0 +1,7 @@
+# Golden Rial — https://iran-ian.github.io/TaKey/
+# This file sits in a project subdirectory, so search engines only read it
+# as a hint; page-level meta robots tags in each HTML file do the real work.
+User-agent: *
+Allow: /
+
+Sitemap: https://iran-ian.github.io/TaKey/sitemap.xml
