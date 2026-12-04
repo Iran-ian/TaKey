@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: deploy-takey-auth
@@ -28,6 +29,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+
+      - name: Ensure the contribution label exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh label create approved --color dfff55 --description "Community contribution approved by the site owner" || true
 
       - name: Install Worker dependencies
         working-directory: cloudflare

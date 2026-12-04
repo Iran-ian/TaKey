@@ -400,7 +400,15 @@
       );
       await loadProposals();
     } catch (error) {
-      setStatus(note, auth.messageFor(error), "error");
+      if (error && error.code === "server_not_configured") {
+        setStatus(
+          note,
+          "دکمهٔ تأیید به توکن سرور دسترسی ندارد. در همان Issue برچسب approved را دستی بزنید؛ انتشار خودکار همان لحظه شروع می‌شود.",
+          "error"
+        );
+      } else {
+        setStatus(note, auth.messageFor(error), "error");
+      }
     } finally {
       busy = false;
     }
