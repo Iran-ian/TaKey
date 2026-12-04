@@ -454,7 +454,7 @@ async function listProposals(cfg) {
 async function handleProposalList(cfg) {
   const result = await listProposals(cfg);
   return result.error
-    ? fail("github_error", 502)
+    ? json({ error: "github_error", github_status: result.status || 0 }, 502)
     : json({ proposals: result.proposals });
 }
 
