@@ -8,11 +8,11 @@
   const config = Object.assign(
     {
       apiBase: "",
-      repo: "Iran-ian/TaKey",
+      repo: "TaaKeey/TaaKeey.github.io",
       commentTitle: "[دیدگاه سایت] نظر بازدیدکننده",
       maxComment: 500,
-      callbackUrl: "https://iran-ian.github.io/TaKey/auth/callback.html",
-      homeUrl: "https://iran-ian.github.io/TaKey/",
+      callbackUrl: "https://taakeey.github.io/auth/callback.html",
+      homeUrl: "https://taakeey.github.io/",
     },
     window.TAKEY_CONFIG || {}
   );

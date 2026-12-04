@@ -10,16 +10,16 @@
   const config = Object.assign(
     {
       apiBase: "",
-      repo: "Iran-ian/TaKey",
+      repo: "TaaKeey/TaaKeey.github.io",
       owner: "Iran-ian",
-      callbackUrl: "https://iran-ian.github.io/TaKey/auth/callback.html",
-      homeUrl: "https://iran-ian.github.io/TaKey/",
+      callbackUrl: "https://taakeey.github.io/auth/callback.html",
+      homeUrl: "https://taakeey.github.io/",
     },
     window.TAKEY_CONFIG || {}
   );
   const auth = window.TaKeyAuth;
   const OWNER = String(config.owner || "Iran-ian").toLowerCase();
-  const SITE = "https://iran-ian.github.io/TaKey";
+  const SITE = "https://taakeey.github.io";
   const KIND_LABELS = { page: "صفحهٔ جدید", content: "محتوای تحلیلی", edit: "پیشنهاد ویرایش" };
   const MAX_CONTENT = 20000;
 
@@ -423,7 +423,7 @@
     const slug = (el("slug").value || "my-page").trim();
     const title = el("title").value.trim() || "[عنوان پیشنهادی]";
     return [
-      "تو در مخزن GitHub «Iran-ian/TaKey» به عنوان مشارکت‌کننده کار می‌کنی.",
+      "تو در مخزن GitHub «TaaKeey/TaaKeey.github.io» به عنوان مشارکت‌کننده کار می‌کنی.",
       "سایت ثابت است (GitHub Pages) و بک‌اندش یک Worker با نام takey-auth است.",
       "",
       "هدف من: " + (KIND_LABELS[kind] || "پیشنهاد") + " با مسیر «" + slug + "» و عنوان «" + title + "».",

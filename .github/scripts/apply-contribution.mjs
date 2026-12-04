@@ -21,8 +21,8 @@ const KINDS = {
   content: "محتوای تحلیلی",
   edit: "پیشنهاد ویرایش سایت",
 };
-const SITE = "https://iran-ian.github.io/TaKey";
-const REPO = process.env.REPOSITORY || "Iran-ian/TaKey";
+const SITE = "https://taakeey.github.io";
+const REPO = process.env.REPOSITORY || "TaaKeey/TaaKeey.github.io";
 
 const fail = (message) => {
   console.error("::error::" + message);

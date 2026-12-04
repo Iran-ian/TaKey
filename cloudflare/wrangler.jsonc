@@ -11,9 +11,10 @@
   "vars": {
     "GITHUB_CLIENT_ID": "Iv23liUs1G6pYZdwNU0u",
     "GITHUB_APP_ID": "6043445",
-    "GITHUB_REPO_OWNER": "Iran-ian",
-    "GITHUB_REPO_NAME": "TaKey",
-    "OAUTH_CALLBACK_URL": "https://iran-ian.github.io/TaKey/auth/callback.html",
-    "ALLOWED_ORIGINS": "https://iran-ian.github.io"
+    "GITHUB_REPO_OWNER": "TaaKeey",
+    "GITHUB_REPO_NAME": "TaaKeey.github.io",
+    "GITHUB_OWNER_LOGIN": "Iran-ian",
+    "OAUTH_CALLBACK_URL": "https://taakeey.github.io/auth/callback.html",
+    "ALLOWED_ORIGINS": "https://taakeey.github.io"
   }
 }

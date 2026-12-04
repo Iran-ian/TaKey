@@ -1,7 +1,7 @@
-# Golden Rial — https://iran-ian.github.io/TaKey/
-# This file sits in a project subdirectory, so search engines only read it
-# as a hint; page-level meta robots tags in each HTML file do the real work.
+# Golden Rial — https://taakeey.github.io/
+# The site now lives at the root of the organization site (taakeey.github.io),
+# so this robots.txt is read directly at /robots.txt.
 User-agent: *
 Allow: /
 
-Sitemap: https://iran-ian.github.io/TaKey/sitemap.xml
+Sitemap: https://taakeey.github.io/sitemap.xml

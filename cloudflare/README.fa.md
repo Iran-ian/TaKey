@@ -2,6 +2,9 @@
 
 این Worker سایت را به GitHub وصل می‌کند تا مرورگر دیگر برای «ستاره‌دادن» و «ثبت دیدگاه» به `api.github.com` درخواست نفرستد. سایت همچنان روی GitHub Pages می‌ماند و Worker روی پلن رایگان `workers.dev` اجرا می‌شود؛ بدون VPS و بدون دیتابیس.
 
+- سایت: `https://taakeey.github.io/` (ریشهٔ سایت سازمان؛ مخزن `TaaKeey/TaaKeey.github.io`).
+- مخزن سایت قبلاً `Iran-ian/TaKey` بود و به سازمان `TaaKeey` منتقل شده است.
+
 ## چه چیزی کجا ذخیره می‌شود
 
 - `GITHUB_CLIENT_SECRET` فقط به‌صورت Secret در Worker ذخیره می‌شود (`wrangler secret put`) و هرگز در کد یا مخزن نیست.
@@ -14,7 +17,7 @@ App مورد استفاده: **Ta Key Connect** — App ID `6043445`، Client ID
 
 در صفحهٔ App (Settings → Developer settings → GitHub Apps → Ta Key Connect):
 
-1. **User authorization callback URL**: `https://iran-ian.github.io/TaKey/auth/callback.html` (باید بایت‌به‌بایت همین باشد).
+1. **User authorization callback URL**: `https://taakeey.github.io/auth/callback.html` (باید بایت‌به‌بایت همین باشد).
 2. **Account permissions → Starring: Read and write**. (این مجوز «کاربر» است، نه مجوز مخزن؛ ستاره عملی روی حساب کاربر است.)
 3. **Repository permissions → Issues: Read and write** و **Metadata: Read-only**.
 4. **Expire user authorization tokens** را روشن کنید تا Refresh Token صادر شود (توکن دسترسی ۸ ساعت، Refresh Token ۶ ماه و با هر استفاده چرخشی).
@@ -64,7 +67,7 @@ npx wrangler secret put GITHUB_CLIENT_SECRET
 اپ GitHub («Ta Key Connect») برای ساخت Issue باید روی مخزن نصب شود و هیچ مشارکت‌کنندهٔ عادی نمی‌تواند آن را روی مخزن نصب کند. راه درست، یک **OAuth App کلاسیک** است که GitHub همهٔ دسترسی‌های لازم (`public_repo`) را یک‌بار در همان صفحهٔ ورود می‌گیرد و دیگر نصب لازم نیست:
 
 1. GitHub → Settings → Developer settings → **OAuth Apps → New OAuth App**.
-2. Homepage URL: `https://iran-ian.github.io/TaKey` و Authorization callback URL: `https://iran-ian.github.io/TaKey/auth/callback.html`
+2. Homepage URL: `https://taakeey.github.io` و Authorization callback URL: `https://taakeey.github.io/auth/callback.html`
 3. Client ID و Client Secret را در Settings → Secrets and variables → Actions مخزن با نام‌های `OAUTH_CLIENT_ID` و `OAUTH_CLIENT_SECRET` بگذارید.
 4. workflow «Deploy takey-auth Worker» را اجرا کنید؛ Worker خودکار به حالت `oauth_app` می‌رود، `/config` مقدار `auth_mode` را `oauth_app` و `proposal_submit` را `in_page` برمی‌گرداند.
 5. کاربران فقط یک بار خارج و دوباره وارد می‌شوند؛ ستاره، دیدگاه و پیشنهاد با همان دسترسی انجام می‌شود.
@@ -81,11 +84,11 @@ npx wrangler secret put GITHUB_CLIENT_SECRET
 - متن پیشنهادها با Markdown خوانده می‌شود و HTML آن‌ها همیشه escape می‌شود؛ هیچ HTML خامی اجرا نمی‌شود.
 - تأیید با توکن خود مالک انجام می‌شود (برچسب `approved` و بستن Issue)؛ `TAKEY_BOT_TOKEN` فقط جایگزین است و برای دیدگاه بدون ورود هم استفاده می‌شود.
 - برچسب `approved` باید با توکن کاربر (PAT) زده شود تا رویداد `issues.labeled` روی GitHub Actions اجرا شود؛ رویدادهایی که با `GITHUB_TOKEN` ساخته شوند workflow دیگری را اجرا نمی‌کنند.
-- نام مالک را با `GITHUB_OWNER_LOGIN` می‌توان تغییر داد؛ پیش‌فرض همان `GITHUB_REPO_OWNER` است.
+- نام مالک با `GITHUB_OWNER_LOGIN` تعیین می‌شود و اکنون صریحاً `Iran-ian` است؛ مخزن در سازمان `TaaKeey` قرار دارد (`GITHUB_REPO_OWNER` / `GITHUB_REPO_NAME`).
 
 ## امنیت
 
-- CORS فقط `https://iran-ian.github.io` را مجاز می‌کند؛ Origin دیگر ۴۰۳ می‌گیرد.
+- CORS فقط `https://taakeey.github.io` را مجاز می‌کند؛ Origin دیگر ۴۰۳ می‌گیرد.
 - ورودی‌ها اعتبارسنجی می‌شوند: الگوی `code`، `code_verifier`، `refresh_token`، شمارهٔ Issue و طول دیدگاه.
 - توکن‌ها در URL یا لاگ قرار نمی‌گیرند؛ خروجی Worker هرگز `client_secret` را برنمی‌گرداند.
 - داده‌ها در سایت با `textContent` نمایش داده می‌شوند، نه `innerHTML`.

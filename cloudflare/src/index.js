@@ -39,16 +39,16 @@ function config(env) {
   return {
     clientId: env.GITHUB_CLIENT_ID || "",
     appId: env.GITHUB_APP_ID || "",
-    owner: env.GITHUB_REPO_OWNER || "Iran-ian",
-    repo: env.GITHUB_REPO_NAME || "TaKey",
-    callbackUrl: env.OAUTH_CALLBACK_URL || "https://iran-ian.github.io/TaKey/auth/callback.html",
-    allowedOrigins: String(env.ALLOWED_ORIGINS || "https://iran-ian.github.io")
+    owner: env.GITHUB_REPO_OWNER || "TaaKeey",
+    repo: env.GITHUB_REPO_NAME || "TaaKeey.github.io",
+    callbackUrl: env.OAUTH_CALLBACK_URL || "https://taakeey.github.io/auth/callback.html",
+    allowedOrigins: String(env.ALLOWED_ORIGINS || "https://taakeey.github.io")
       .split(",")
       .map((value) => value.trim())
       .filter(Boolean),
     botToken: env.TAKEY_BOT_TOKEN || "",
     // The GitHub account that may approve community contributions.
-    ownerLogin: env.GITHUB_OWNER_LOGIN || env.GITHUB_REPO_OWNER || "Iran-ian",
+    ownerLogin: env.GITHUB_OWNER_LOGIN || "Iran-ian",
     // A classic OAuth App has no installation step: its user tokens can star
     // and comment on public repositories themselves.
     oauthClientId: env.OAUTH_CLIENT_ID || "",
