@@ -529,10 +529,10 @@ async function handleProposalCreate(request, cfg) {
   if (!me.response.ok || !me.data || !me.data.login) return fail("github_error", 502);
   proposal.author = me.data.login;
 
-  // A GitHub App user token can only write to repositories where the app is
-  // installed, and a contributor cannot install it, so the issue is created by
-  // the site's own account and credits the signed-in author in its body.
-  const writer = cfg.botToken || token;
+  // The Issue belongs to the signed-in visitor: their own token writes it, so
+  // GitHub records it on behalf of that account. The site's token is only a
+  // fallback so the page still works if the authorization cannot write.
+  const writer = token || cfg.botToken;
   const { response, data } = await githubJson(repoPath(cfg) + "/issues", writer, {
     method: "POST",
     body: JSON.stringify({
@@ -945,6 +945,265 @@ async function handleThreadGet(request, cfg, number) {
   });
 }
 
+/* --------------------------------------------------------- roadmap issues */
+
+const ROADMAP_PREFIX = "[رودمپ]";
+const ROADMAP_APPROVED = "roadmap-approved";
+const ROADMAP_REJECTED = "roadmap-rejected";
+const ROADMAP_DONE = "roadmap-done";
+const ROADMAP_META_START = "<!-- takey-roadmap";
+const ROADMAP_META_END = "takey-roadmap -->";
+const ROADMAP_KINDS = { done: "پیاده‌شده", next: "رودمپ آینده" };
+const ROADMAP_TITLE_MAX = 120;
+const ROADMAP_DETAILS_MAX = 1200;
+const ROADMAP_STATE_LABELS = [ROADMAP_APPROVED, ROADMAP_REJECTED, ROADMAP_DONE];
+const ROADMAP_DECISIONS = ["open", "approved", "rejected", "done"];
+
+/**
+ * Every roadmap item is one Issue, so a discussion is a real GitHub thread and
+ * the site owner can approve, reject or comment from the page itself. The title
+ * carries the stable slug and the labels carry the decision.
+ */
+function roadmapTitle(slug) {
+  return ROADMAP_PREFIX + " · " + slug;
+}
+
+function labelNames(issue) {
+  return (issue.labels || []).map((label) =>
+    typeof label === "string" ? label : label.name
+  );
+}
+
+function roadmapState(issue) {
+  const labels = labelNames(issue);
+  if (labels.includes(ROADMAP_DONE)) return "done";
+  if (labels.includes(ROADMAP_REJECTED)) return "rejected";
+  if (labels.includes(ROADMAP_APPROVED)) return "approved";
+  return issue.state === "closed" ? "rejected" : "open";
+}
+
+function roadmapIssueBody(item) {
+  return [
+    ROADMAP_META_START,
+    JSON.stringify({
+      v: 1,
+      slug: item.slug,
+      kind: item.kind,
+      title: item.title,
+      author: item.author,
+      created: new Date().toISOString(),
+    }),
+    ROADMAP_META_END,
+    "",
+    "### " + ROADMAP_KINDS[item.kind],
+    "",
+    "**" + item.title + "**",
+    "",
+    item.details || "",
+    "",
+    "نویسندهٔ گفت‌وگو: @" + item.author,
+    "",
+    "_تأیید مالک سایت: برچسب `" +
+      ROADMAP_APPROVED +
+      "` · رد: `" +
+      ROADMAP_REJECTED +
+      "` · پیاده‌شد: `" +
+      ROADMAP_DONE +
+      "`._",
+  ].join("\n");
+}
+
+function parseRoadmapIssue(issue) {
+  if (!issue || typeof issue.title !== "string") return null;
+  if (!issue.title.startsWith(ROADMAP_PREFIX)) return null;
+  const raw = issue.body || "";
+  const start = raw.indexOf(ROADMAP_META_START);
+  const end = raw.indexOf(ROADMAP_META_END);
+  let meta = {};
+  if (start >= 0 && end > start) {
+    try {
+      meta = JSON.parse(raw.slice(start + ROADMAP_META_START.length, end).trim()) || {};
+    } catch (error) {
+      meta = {};
+    }
+  }
+  const slug = String(
+    meta.slug || issue.title.slice(ROADMAP_PREFIX.length).replace(/^[\s·]+/, "").trim()
+  );
+  if (!PROPOSAL_SLUG_PATTERN.test(slug)) return null;
+  if (!ROADMAP_KINDS[meta.kind]) return null;
+  return {
+    number: issue.number,
+    slug,
+    kind: meta.kind,
+    state: roadmapState(issue),
+    comments: issue.comments || 0,
+    created_at: issue.created_at,
+    html_url: issue.html_url,
+    author: issue.user && issue.user.login ? issue.user.login : "",
+  };
+}
+
+function cleanRoadmapBody(body) {
+  if (!body) return { error: "invalid_json" };
+  const kind = String(body.kind || "");
+  if (!ROADMAP_KINDS[kind]) return { error: "invalid_kind" };
+  const slug = String(body.slug || "").trim().toLowerCase();
+  if (!PROPOSAL_SLUG_PATTERN.test(slug)) return { error: "invalid_slug" };
+  const title = String(body.title || "")
+    .trim()
+    .replace(/\s+/g, " ");
+  if (title.length < 3 || title.length > ROADMAP_TITLE_MAX) {
+    return { error: "invalid_title" };
+  }
+  // The text is Markdown, but it is never inserted into a page raw: the page
+  // shows it with textContent, so HTML in it stays text.
+  const details = String(body.details || "")
+    .replace(/\r\n/g, "\n")
+    .trim();
+  if (details.length > ROADMAP_DETAILS_MAX) return { error: "details_too_long" };
+  return { kind, slug, title, details };
+}
+
+async function listRoadmap(cfg) {
+  // Items are found by their title prefix, so reading the list does not depend
+  // on the decision labels already existing in the repository.
+  const url =
+    GITHUB_API +
+    repoPath(cfg) +
+    "/issues?state=all&sort=created&direction=desc&per_page=100";
+  const headers = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": USER_AGENT,
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+  if (cfg.botToken) headers.Authorization = "token " + cfg.botToken;
+  let response;
+  try {
+    response = await fetch(url, { headers, cf: { cacheTtl: 30 } });
+  } catch (error) {
+    return { error: true, status: 0 };
+  }
+  if (!response.ok) return { error: true, status: response.status };
+  let issues = [];
+  try {
+    issues = await response.json();
+  } catch (error) {
+    return { error: true, status: 502 };
+  }
+  if (!Array.isArray(issues)) return { error: true, status: 502 };
+  return {
+    items: issues
+      .filter((issue) => !issue.pull_request)
+      .map(parseRoadmapIssue)
+      .filter(Boolean),
+  };
+}
+
+async function handleRoadmapList(cfg) {
+  const result = await listRoadmap(cfg);
+  return result.error
+    ? json({ error: "github_error", github_status: result.status || 0 }, 502)
+    : json({ items: result.items });
+}
+
+async function handleRoadmapThread(request, cfg) {
+  const token = bearerToken(request);
+  if (!token) return fail("unauthorized", 401);
+  if (!rateLimit(clientKey(request, "roadmap"), 5, 600_000)) {
+    return fail("too_many_requests", 429);
+  }
+  const body = await readJson(request);
+  if (!body) return fail("invalid_json", 400);
+  const item = cleanRoadmapBody(body);
+  if (item.error) return fail(item.error, 400);
+
+  // The author always comes from the token, never from the request body.
+  const me = await githubJson("/user", token);
+  if (me.response.status === 401) return fail("unauthorized", 401);
+  if (!me.response.ok || !me.data || !me.data.login) return fail("github_error", 502);
+  item.author = me.data.login;
+
+  const list = await listRoadmap(cfg);
+  if (list.error) return fail("github_error", 502);
+  const existing = list.items.find((entry) => entry.slug === item.slug);
+  if (existing) return json({ item: existing, existing: true });
+
+  // The Issue is written with the visitor's own token, so GitHub records the
+  // discussion on behalf of the account that opened it.
+  const { response, data } = await githubJson(repoPath(cfg) + "/issues", token, {
+    method: "POST",
+    body: JSON.stringify({
+      title: roadmapTitle(item.slug),
+      body: roadmapIssueBody(item),
+    }),
+  });
+  if (response.status === 401 || response.status === 403) {
+    return githubDenied(response, data, "roadmap");
+  }
+  if (response.status === 404) return fail("repository_not_found", 404);
+  if (response.status === 410) return fail("issues_disabled", 410);
+  if (response.status === 422) return fail("validation_failed", 422);
+  if (!response.ok || !data) return fail("github_error", 502);
+  const created = parseRoadmapIssue(data);
+  if (!created) return fail("github_error", 502);
+  return json({ item: created }, 201);
+}
+
+async function handleRoadmapState(request, cfg, number) {
+  if (!ISSUE_NUMBER_PATTERN.test(number)) return fail("invalid_issue_number", 400);
+  const token = bearerToken(request);
+  if (!token) return fail("unauthorized", 401);
+  if (!rateLimit(clientKey(request, "roadmap-state"), 30, 60_000)) {
+    return fail("too_many_requests", 429);
+  }
+
+  // Only the site owner decides: the Worker checks the token's own login, so a
+  // hidden button in the page is never the gate.
+  const me = await githubJson("/user", token);
+  if (me.response.status === 401) return fail("unauthorized", 401);
+  if (!me.response.ok || !me.data || !me.data.login) return fail("github_error", 502);
+  if (String(me.data.login).toLowerCase() !== cfg.ownerLogin.toLowerCase()) {
+    return fail("owner_only", 403);
+  }
+
+  const body = await readJson(request);
+  if (!body) return fail("invalid_json", 400);
+  const decision = String(body.decision || "");
+  if (!ROADMAP_DECISIONS.includes(decision)) return fail("invalid_decision", 400);
+
+  const issuePath = repoPath(cfg) + "/issues/" + number;
+  const issue = await githubJson(issuePath, token);
+  if (issue.response.status === 404) return fail("issue_not_found", 404);
+  if (!issue.response.ok || !issue.data) return fail("github_error", 502);
+  if (!parseRoadmapIssue(issue.data)) return fail("not_a_roadmap_item", 404);
+
+  const labelsPath = issuePath + "/labels";
+  for (const name of ROADMAP_STATE_LABELS) {
+    await githubJson(labelsPath + "/" + encodeURIComponent(name), token, {
+      method: "DELETE",
+    });
+  }
+  if (decision !== "open") {
+    const labeled = await githubJson(labelsPath, token, {
+      method: "POST",
+      body: JSON.stringify({ labels: ["roadmap-" + decision] }),
+    });
+    if (!labeled.response.ok) return fail("github_error", 502);
+  }
+  const patch =
+    decision === "rejected"
+      ? { state: "closed", state_reason: "not_planned" }
+      : decision === "done"
+      ? { state: "closed", state_reason: "completed" }
+      : { state: "open" };
+  const updated = await githubJson(issuePath, token, {
+    method: "PATCH",
+    body: JSON.stringify(patch),
+  });
+  return json({ ok: updated.response.ok, decision });
+}
+
 /* ----------------------------------------------------------------- router */
 
 export default {
@@ -1032,6 +1291,12 @@ export default {
         response = await handleProposalForm(request, cfg);
       } else if (/^\/api\/proposals\/[^/]+$/.test(path) && method === "GET") {
         response = await handleProposalGet(request, cfg, path.split("/").pop());
+      } else if (path === "/api/roadmap" && method === "GET") {
+        response = await handleRoadmapList(cfg);
+      } else if (path === "/api/roadmap/thread" && method === "POST") {
+        response = await handleRoadmapThread(request, cfg);
+      } else if (/^\/api\/roadmap\/[^/]+\/state$/.test(path) && method === "POST") {
+        response = await handleRoadmapState(request, cfg, path.split("/")[3]);
       } else if (/^\/api\/proposals\/[^/]+\/review$/.test(path) && method === "POST") {
         response = await handleProposalReview(request, cfg, path.split("/")[3]);
       } else {

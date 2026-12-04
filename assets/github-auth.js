@@ -470,6 +470,9 @@
     if (detail.action === "proposal") {
       return "ثبت پیشنهاد با این حساب ممکن نشد؛ یک بار خارج و دوباره وارد شوید تا دسترسی‌ها به‌روز شوند.";
     }
+    if (detail.action === "roadmap") {
+      return "ساخت بحث رودمپ با این حساب ممکن نشد؛ فرم Issue در GitHub باز می‌شود و همان‌جا ثبت کن.";
+    }
     if (detail.action === "comment" || detail.action === "reply") {
       return "برای ثبت دیدگاه، یک بار خارج و دوباره با GitHub وارد شوید تا اجازه‌ها به‌روز شوند.";
     }
@@ -499,6 +502,9 @@
       invalid_decision: "تصمیم بررسی معتبر نیست.",
       issue_not_found: "این پیشنهاد پیدا نشد.",
       not_a_proposal: "این مورد یک پیشنهاد مشارکت نیست.",
+      not_a_roadmap_item: "این مورد در رودمپ نیست.",
+      details_too_long: "متن این مورد بیش از ۱٬۲۰۰ نویسه است.",
+      invalid_decision: "تصمیم بررسی معتبر نیست.",
       unauthorized: "برای این کار باید با حساب GitHub وارد شوید.",
       network_error: "ارتباط با سرور برقرار نشد. کمی بعد دوباره تلاش کنید.",
       login_cancelled: "ورود به GitHub لغو شد.",
