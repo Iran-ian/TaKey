@@ -130,6 +130,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
 .star-support .star-icon{font-size:17px;line-height:1}
 .star-support-note{font-size:11px;color:var(--muted);margin:10px auto 0}
 .star-count{display:inline-block;color:var(--gold);font-size:11px;margin-right:5px}
+.star-support[hidden],.star-support-note[hidden]{display:none!important}
 .star-support{border:1px solid var(--gold);cursor:pointer;font:inherit;font-size:13px}
 .star-support[aria-pressed="true"]{background:transparent;color:var(--gold)}
 .star-support:disabled{opacity:.6;cursor:progress}
@@ -302,8 +303,14 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
   }
 
   function renderStarUI() {
-    starButton.setAttribute("aria-pressed", starred ? "true" : "false");
-    starLabel.textContent = starred ? "ستاره داده‌اید" : "حمایت با ستاره";
+    // Once the visitor has starred, the whole support block is no longer
+    // needed, so hide the button and its note instead of showing a "starred"
+    // state that would only take up space.
+    starButton.hidden = starred;
+    starNote.hidden = starred;
+    if (starred) return;
+    starButton.setAttribute("aria-pressed", "false");
+    starLabel.textContent = "حمایت با ستاره";
   }
 
   async function loadRepo() {
