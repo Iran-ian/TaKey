@@ -19,7 +19,7 @@ App مورد استفاده: **Ta Key Connect** — App ID `6043445`، Client ID
 3. **Repository permissions → Issues: Read and write** و **Metadata: Read-only**.
 4. **Expire user authorization tokens** را روشن کنید تا Refresh Token صادر شود (توکن دسترسی ۸ ساعت، Refresh Token ۶ ماه و با هر استفاده چرخشی).
 5. **Device Flow** را خاموش بگذارید (طبق طراحی، از Device Flow استفاده نمی‌کنیم).
-6. App را روی مخزن `Iran-ian/TaKey` **نصب** کنید؛ بدون نصب، ساخت Issue با توکن کاربر ممکن نیست.
+6. برای ثبت پیشنهاد **داخل خود صفحه** یک Secret اختیاری با نام `TAKEY_BOT_TOKEN` (توکن مالک با دسترسی Issues) در Actions مخزن بگذارید؛ بدون آن، دکمهٔ ثبت پیشنهاد همان فرم Issue پیش‌پر را در GitHub باز می‌کند.
 
 ## استقرار
 
@@ -56,7 +56,20 @@ npx wrangler secret put GITHUB_CLIENT_SECRET
 | GET | `/api/proposals` | فهرست پیشنهادهای باز (Issueهای «[مشارکت]») |
 | GET | `/api/proposals/{number}` | متن کامل یک پیشنهاد |
 | POST | `/api/proposals` | ثبت پیشنهاد جدید (نیازمند ورود، حداکثر ۲۰٬۰۰۰ نویسه) |
+| POST | `/api/proposals/form` | نشانی فرم Issue پیش‌پر برای حالت بدون توکن سایت (نیازمند ورود) |
 | POST | `/api/proposals/{number}/review` | تأیید یا رد پیشنهاد — فقط مالک (`GITHUB_OWNER_LOGIN`) |
+
+## ورود یک‌مرحله‌ای بدون نصب (پیشنهادی)
+
+اپ GitHub («Ta Key Connect») برای ساخت Issue باید روی مخزن نصب شود و هیچ مشارکت‌کنندهٔ عادی نمی‌تواند آن را روی مخزن نصب کند. راه درست، یک **OAuth App کلاسیک** است که GitHub همهٔ دسترسی‌های لازم (`public_repo`) را یک‌بار در همان صفحهٔ ورود می‌گیرد و دیگر نصب لازم نیست:
+
+1. GitHub → Settings → Developer settings → **OAuth Apps → New OAuth App**.
+2. Homepage URL: `https://iran-ian.github.io/TaKey` و Authorization callback URL: `https://iran-ian.github.io/TaKey/auth/callback.html`
+3. Client ID و Client Secret را در Settings → Secrets and variables → Actions مخزن با نام‌های `OAUTH_CLIENT_ID` و `OAUTH_CLIENT_SECRET` بگذارید.
+4. workflow «Deploy takey-auth Worker» را اجرا کنید؛ Worker خودکار به حالت `oauth_app` می‌رود، `/config` مقدار `auth_mode` را `oauth_app` و `proposal_submit` را `in_page` برمی‌گرداند.
+5. کاربران فقط یک بار خارج و دوباره وارد می‌شوند؛ ستاره، دیدگاه و پیشنهاد با همان دسترسی انجام می‌شود.
+
+اگر `TAKEY_BOT_TOKEN` هم ست شود، Worker پیشنهاد و دیدگاه را با حساب سایت می‌سازد و کاربر فقط با `/user` شناسایی می‌شود. اگر هیچ‌کدام تنظیم نشده باشد، دکمهٔ ثبت پیشنهاد فرم Issue پیش‌پر را در GitHub باز می‌کند و کاربر فقط «Submit new issue» را می‌زند؛ این مسیر از امروز برای همه کار می‌کند و نصب هم نمی‌خواهد.
 
 ## مشارکت مردمی
 

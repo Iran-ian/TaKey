@@ -343,7 +343,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
       starNote.appendChild(starHint);
     }
     starHint.textContent =
-      "اپ Ta Key Connect اجازهٔ ستاره‌دادن ندارد؛ اپ را روی حساب Iran-ian نصب کنید (github.com/apps/ta-key-connect/installations/new)، در تنظیمات اپ Account permissions → Starring روی Read and write باشد و یک بار خارج و دوباره وارد شوید." +
+      "اپ Ta Key Connect اجازهٔ ستاره‌دادن ندارد؛ یک بار خارج و دوباره با GitHub وارد شوید تا دسترسی‌ها به‌روز شوند." +
       (githubMessage ? " (پاسخ گیت‌هاب: " + githubMessage + ")" : "");
   }
 
@@ -365,7 +365,17 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
       renderStarUI();
       setStatus(starred ? "ستاره ثبت شد؛ ممنون از همراهی." : "ستاره برداشته شد.", false);
     } catch (error) {
-      setStatus(auth.messageFor(error), true);
+      // A GitHub App token cannot star without the app being installed on the
+      // repository owner's account, so the repo page is the reliable route.
+      if (error && error.status === 403) {
+        window.open("https://github.com/" + auth.config.repo, "_blank", "noopener");
+        setStatus(
+          "صفحهٔ مخزن در GitHub باز شد؛ ستاره را همان‌جا بزن. ستارهٔ داخل سایت پس از فعال‌شدن ورود یک‌مرحله‌ای توسط صاحب سایت کار می‌کند.",
+          true
+        );
+      } else {
+        setStatus(auth.messageFor(error), true);
+      }
     } finally {
       working = false;
       starButton.disabled = false;
@@ -606,30 +616,6 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
       } catch (error) {
         session = null;
         auth.logout();
-      }
-    }
-    if (
-      session &&
-      session.user &&
-      session.user.can_comment === false &&
-      (session.user.installation_state === "none" ||
-        session.user.installation_state === "repo_missing")
-    ) {
-      const on = session.user.installed_on;
-      if (session.user.installation_state === "repo_missing") {
-        setStatus(
-          "اپ Ta Key Connect روی حساب @" +
-            (on || session.user.login || "شما") +
-            " نصب است ولی به مخزن TaKey دسترسی ندارد؛ در github.com/settings/installations مخزن TaKey (یا All repositories) را برایش انتخاب کنید.",
-          true
-        );
-      } else {
-        setStatus(
-          "اپ Ta Key Connect روی حساب واردشده (" +
-            (session.user.login || "شما") +
-            ") نصب نیست؛ آن را روی همین حساب نصب کنید و یک بار خارج و دوباره وارد شوید: github.com/apps/ta-key-connect/installations/new",
-          true
-        );
       }
     }
     renderAuth();

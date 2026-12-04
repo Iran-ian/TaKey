@@ -52,6 +52,8 @@ function config(env) {
     // A classic OAuth App has no installation step: its user tokens can star
     // and comment on public repositories themselves.
     oauthClientId: env.OAUTH_CLIENT_ID || "",
+    // Scopes shown once on the GitHub authorization page (classic OAuth App).
+    oauthScope: env.OAUTH_SCOPE || "public_repo",
   };
 }
 
@@ -263,6 +265,25 @@ async function repoInfo(cfg) {
   }
 }
 
+let botLoginCache;
+
+/**
+ * The login of the account behind TAKEY_BOT_TOKEN. Issues the site creates are
+ * authored by that account, so the contributor is read from the metadata.
+ */
+async function botLogin(cfg) {
+  if (!cfg.botToken) return "";
+  if (botLoginCache === undefined) {
+    try {
+      const me = await githubJson("/user", cfg.botToken);
+      botLoginCache = me.response.ok && me.data && me.data.login ? me.data.login : "";
+    } catch (error) {
+      botLoginCache = "";
+    }
+  }
+  return botLoginCache;
+}
+
 function publicIssue(issue) {
   return {
     number: issue.number,
@@ -355,7 +376,7 @@ function proposalIssueBody(proposal) {
  * Read the proposal metadata back out of an issue body. Anything that does not
  * follow the format (a normal comment, an unrelated issue) is ignored.
  */
-function parseProposal(issue) {
+function parseProposal(issue, botLogin) {
   if (!issue || typeof issue.title !== "string") return null;
   if (!issue.title.startsWith(PROPOSAL_PREFIX)) return null;
   const raw = issue.body || "";
@@ -376,8 +397,13 @@ function parseProposal(issue) {
     from >= 0 && to > from
       ? raw.slice(from + PROPOSAL_BODY_START.length, to).replace(/^\n+|\n+$/g, "")
       : "";
+  // An issue created with the site's own token is authored by the site account,
+  // so the contributor from the metadata keeps the `#/u/<login>/` address.
+  const issueAuthor = issue.user && issue.user.login ? issue.user.login : "";
   const author =
-    issue.user && issue.user.login ? issue.user.login : String(meta.author || "");
+    botLogin && issueAuthor === botLogin
+      ? String(meta.author || issueAuthor)
+      : issueAuthor || String(meta.author || "");
   return {
     number: issue.number,
     kind: meta.kind,
@@ -455,10 +481,11 @@ async function listProposals(cfg) {
     return { error: true, status: 502 };
   }
   if (!Array.isArray(issues)) return { error: true, status: 502 };
+  const bot = await botLogin(cfg);
   return {
     proposals: issues
       .filter((issue) => !issue.pull_request)
-      .map(parseProposal)
+      .map((issue) => parseProposal(issue, bot))
       .filter(Boolean)
       .map(publicProposal),
   };
@@ -480,7 +507,7 @@ async function handleProposalGet(request, cfg, number) {
   );
   if (response.status === 404) return fail("issue_not_found", 404);
   if (!response.ok || !data) return fail("github_error", 502);
-  const proposal = parseProposal(data);
+  const proposal = parseProposal(data, await botLogin(cfg));
   if (!proposal) return fail("not_a_proposal", 404);
   return json({ proposal });
 }
@@ -502,7 +529,11 @@ async function handleProposalCreate(request, cfg) {
   if (!me.response.ok || !me.data || !me.data.login) return fail("github_error", 502);
   proposal.author = me.data.login;
 
-  const { response, data } = await githubJson(repoPath(cfg) + "/issues", token, {
+  // A GitHub App user token can only write to repositories where the app is
+  // installed, and a contributor cannot install it, so the issue is created by
+  // the site's own account and credits the signed-in author in its body.
+  const writer = cfg.botToken || token;
+  const { response, data } = await githubJson(repoPath(cfg) + "/issues", writer, {
     method: "POST",
     body: JSON.stringify({
       title: proposalTitle(proposal.kind, proposal.slug),
@@ -516,9 +547,41 @@ async function handleProposalCreate(request, cfg) {
   if (response.status === 410) return fail("issues_disabled", 410);
   if (response.status === 422) return fail("validation_failed", 422);
   if (!response.ok || !data) return fail("github_error", 502);
-  const created = parseProposal(data);
+  const created = parseProposal(data, await botLogin(cfg));
   if (!created) return fail("github_error", 502);
+  created.author = proposal.author;
   return json({ proposal: publicProposal(created) }, 201);
+}
+
+/**
+ * No-install fallback: the same proposal as a prefilled GitHub issue form.
+ * The contributor submits it with their own GitHub session, so it needs no app
+ * installation and no repository permission from the site.
+ */
+async function handleProposalForm(request, cfg) {
+  const token = bearerToken(request);
+  if (!token) return fail("unauthorized", 401);
+  if (!rateLimit(clientKey(request, "proposal-form"), 10, 600_000)) {
+    return fail("too_many_requests", 429);
+  }
+  const body = await readJson(request);
+  if (!body) return fail("invalid_json", 400);
+  const proposal = cleanProposalBody(body);
+  if (proposal.error) return fail(proposal.error, 400);
+
+  // Only the identity is needed here, and a user authorization covers it even
+  // when the app is not installed anywhere.
+  const me = await githubJson("/user", token);
+  if (me.response.status === 401) return fail("unauthorized", 401);
+  if (!me.response.ok || !me.data || !me.data.login) return fail("github_error", 502);
+  proposal.author = me.data.login;
+
+  const url = new URL(
+    "https://github.com/" + cfg.owner + "/" + cfg.repo + "/issues/new"
+  );
+  url.searchParams.set("title", proposalTitle(proposal.kind, proposal.slug));
+  url.searchParams.set("body", proposalIssueBody(proposal));
+  return json({ url: url.toString(), author: proposal.author });
 }
 
 async function ensureProposalLabel(cfg, token) {
@@ -567,7 +630,7 @@ async function handleProposalReview(request, cfg, number) {
   const issue = await githubJson(repoPath(cfg) + "/issues/" + number, writer);
   if (issue.response.status === 404) return fail("issue_not_found", 404);
   if (!issue.response.ok || !issue.data) return fail("github_error", 502);
-  const proposal = parseProposal(issue.data);
+  const proposal = parseProposal(issue.data, await botLogin(cfg));
   if (!proposal) return fail("not_a_proposal", 404);
 
   const labelsPath = repoPath(cfg) + "/issues/" + number + "/labels";
@@ -608,9 +671,17 @@ async function readJson(request) {
   }
 }
 
+/**
+ * A classic OAuth App signs its token requests with OAUTH_CLIENT_SECRET, and a
+ * GitHub App with GITHUB_CLIENT_SECRET.
+ */
+function clientSecret(env, cfg) {
+  return (cfg.oauthClientId ? env.OAUTH_CLIENT_SECRET : env.GITHUB_CLIENT_SECRET) || "";
+}
+
 async function handleExchange(request, env, cfg) {
   const oauthApp = Boolean(cfg.oauthClientId);
-  const secret = (oauthApp ? env.OAUTH_CLIENT_SECRET : env.GITHUB_CLIENT_SECRET) || "";
+  const secret = clientSecret(env, cfg);
   if (!secret) return fail("server_not_configured", 503);
   if (!rateLimit(clientKey(request, "exchange"), 20, 60_000)) {
     return fail("too_many_requests", 429);
@@ -641,7 +712,7 @@ async function handleExchange(request, env, cfg) {
 }
 
 async function handleRefresh(request, env, cfg) {
-  const secret = env.GITHUB_CLIENT_SECRET || "";
+  const secret = clientSecret(env, cfg);
   if (!secret) return fail("server_not_configured", 503);
   if (!rateLimit(clientKey(request, "refresh"), 30, 60_000)) {
     return fail("too_many_requests", 429);
@@ -652,7 +723,7 @@ async function handleRefresh(request, env, cfg) {
   if (!TOKEN_PATTERN.test(refreshToken)) return fail("invalid_refresh_token", 400);
 
   const { data } = await tokenRequest({
-    client_id: cfg.clientId,
+    client_id: cfg.oauthClientId || cfg.clientId,
     client_secret: secret,
     grant_type: "refresh_token",
     refresh_token: refreshToken,
@@ -903,8 +974,11 @@ export default {
         response = json({
           client_id: cfg.oauthClientId || cfg.clientId,
           mode: cfg.oauthClientId ? "oauth_app" : "app",
-          scope: cfg.oauthClientId ? "public_repo" : "",
+          auth_mode: cfg.oauthClientId ? "oauth_app" : "app",
+          scope: cfg.oauthClientId ? cfg.oauthScope : "",
           guest_writes: Boolean(cfg.botToken),
+          proposal_submit:
+            cfg.oauthClientId || cfg.botToken ? "in_page" : "github_form",
           app_id: cfg.appId,
           repo: cfg.owner + "/" + cfg.repo,
           callback_url: cfg.callbackUrl,
@@ -954,6 +1028,8 @@ export default {
         response = await handleProposalList(cfg);
       } else if (path === "/api/proposals" && method === "POST") {
         response = await handleProposalCreate(request, cfg);
+      } else if (path === "/api/proposals/form" && method === "POST") {
+        response = await handleProposalForm(request, cfg);
       } else if (/^\/api\/proposals\/[^/]+$/.test(path) && method === "GET") {
         response = await handleProposalGet(request, cfg, path.split("/").pop());
       } else if (/^\/api\/proposals\/[^/]+\/review$/.test(path) && method === "POST") {

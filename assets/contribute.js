@@ -539,11 +539,20 @@
 
     busy = true;
     if (button) button.disabled = true;
-    setStatus(status, "در حال ثبت پیشنهاد در GitHub…");
+    const payload = { kind, slug, title, summary, content };
     try {
+      // When the Worker has no token of its own it cannot write to the
+      // repository on the contributor's behalf, so the proposal goes through
+      // GitHub's own issue form: no installation, no extra permission.
+      const info = await auth.siteConfig().catch(() => null);
+      if (!info || info.proposal_submit !== "in_page") {
+        await submitViaGitHub(payload, status);
+        return;
+      }
+      setStatus(status, "در حال ثبت پیشنهاد در GitHub…");
       const data = await auth.api("/api/proposals", {
         method: "POST",
-        body: { kind, slug, title, summary, content },
+        body: payload,
       });
       const proposal = data.proposal || {};
       el("proposal-form").reset();
@@ -560,10 +569,36 @@
       await loadProposals();
       if (proposal.number) location.hash = "#/u/" + encodeURIComponent(proposal.author || (me && me.login) || "") + "/" + (proposal.slug || slug);
     } catch (error) {
-      setStatus(status, auth.messageFor(error), "error");
+      const code = error && error.code;
+      if (code === "forbidden" || code === "server_not_configured") {
+        await submitViaGitHub(payload, status);
+      } else {
+        setStatus(status, auth.messageFor(error), "error");
+      }
     } finally {
       busy = false;
       if (button) button.disabled = false;
+    }
+  }
+
+  async function submitViaGitHub(payload, status) {
+    setStatus(status, "در حال آماده‌کردن فرم پیشنهاد در GitHub…");
+    try {
+      const data = await auth.proposalForm(payload);
+      window.open(data.url, "_blank", "noopener");
+      const name = data.author || (me && me.login) || "";
+      setStatus(
+        status,
+        "پیشنهاد در تب جدید GitHub باز شد؛ دکمهٔ «Submit new issue» را بزن و بعد به این صفحه برگرد. پیشنهاد در «در انتظار بررسی» با نام کاربری @" +
+          name +
+          " دیده می‌شود.",
+        "ok"
+      );
+      el("proposal-form").reset();
+      updateContentCounter();
+      await loadProposals();
+    } catch (error) {
+      setStatus(status, auth.messageFor(error), "error");
     }
   }
 

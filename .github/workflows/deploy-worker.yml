@@ -109,7 +109,7 @@ jobs:
           TAKEY_BOT_TOKEN: ${{ secrets.TAKEY_BOT_TOKEN }}
         run: |
           if [ -z "$TAKEY_BOT_TOKEN" ]; then
-            echo "::warning::TAKEY_BOT_TOKEN is not set, so replies from signed-out visitors stay disabled."
+            echo "::warning::TAKEY_BOT_TOKEN is not set, so the page opens GitHub's prefilled issue form instead of creating contributions itself."
             exit 0
           fi
           printf '%s' "$TAKEY_BOT_TOKEN" | npx wrangler secret put TAKEY_BOT_TOKEN

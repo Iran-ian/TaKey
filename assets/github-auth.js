@@ -356,6 +356,16 @@
     return authorized(path, options);
   }
 
+  // The no-install fallback: the Worker returns a prefilled issue form address.
+  function proposalForm(body) {
+    return authorized("/api/proposals/form", { method: "POST", body });
+  }
+
+  // /config tells the page whether it can submit in place or must use GitHub.
+  function siteConfig() {
+    return configInfo();
+  }
+
   /* ------------------------------------------------------------- actions */
 
   async function starStatus() {
@@ -449,29 +459,19 @@
 
   /* ------------------------------------------------------------- messages */
 
-  const APP_NAME = "Ta Key Connect";
-
+  // No message ever asks a contributor to install a GitHub App: installing on
+  // your own account cannot grant access to a repository you do not own.
   function permissionHint(error) {
     const detail = error && error.detail;
     if (!detail || typeof detail !== "object") return "";
     if (detail.action === "star") {
-      return (
-        "برای ستاره‌دادن، در تنظیمات اپ " +
-        APP_NAME +
-        " دسترسی Account permissions → Starring را روی Read and write بگذارید، اپ را روی حساب Iran-ian نصب کنید و یک بار خارج و دوباره وارد شوید."
-      );
+      return "برای ستاره‌دادن، دسترسی Account permissions → Starring باید Read and write باشد؛ یک بار خارج و دوباره وارد شوید.";
     }
     if (detail.action === "proposal") {
-      return (
-        "برای ثبت پیشنهاد، دسترسی Issues (Read and write) روی مخزن TaKey لازم است؛ در github.com/settings/applications دسترسی اپ را ببینید و یک بار خارج و دوباره وارد شوید."
-      );
+      return "ثبت پیشنهاد با این حساب ممکن نشد؛ یک بار خارج و دوباره وارد شوید تا دسترسی‌ها به‌روز شوند.";
     }
     if (detail.action === "comment" || detail.action === "reply") {
-      return (
-        "برای ثبت دیدگاه، اپ " +
-        APP_NAME +
-        " باید روی حساب واردشده با دسترسی Issues (Read and write) و دسترسی مخزن TaKey نصب باشد؛ سپس یک بار خارج و دوباره وارد شوید: github.com/settings/installations"
-      );
+      return "برای ثبت دیدگاه، یک بار خارج و دوباره با GitHub وارد شوید تا اجازه‌ها به‌روز شوند.";
     }
     return "";
   }
@@ -528,6 +528,8 @@
     me,
     request,
     api,
+    proposalForm,
+    siteConfig,
     ensureSession,
     starStatus,
     setStar,

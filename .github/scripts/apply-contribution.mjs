@@ -168,7 +168,9 @@ if (!meta || !KINDS[meta.kind]) fail("The proposal metadata is missing or invali
 
 const slug = String(meta.slug || "");
 if (!SLUG_PATTERN.test(slug) || RESERVED.has(slug)) fail("The proposal slug is invalid.");
-const author = issueAuthor || String(meta.author || "");
+// When the site creates the issue, the issue author is the site's account;
+// the contributor is the author recorded in the metadata.
+const author = String(meta.author || issueAuthor || "");
 if (!AUTHOR_PATTERN.test(author)) fail("The proposal author is invalid.");
 const title = String(meta.title || "").trim().slice(0, 90);
 const summary = String(meta.summary || "").trim().slice(0, 220);
