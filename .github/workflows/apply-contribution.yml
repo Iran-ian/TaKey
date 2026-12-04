@@ -1,0 +1,89 @@
+name: Apply an approved contribution
+
+# A community proposal is a plain GitHub issue. The site owner approves it by
+# adding the "approved" label (the Worker does that from the review page); this
+# workflow turns the issue into a real page and publishes it.
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: apply-contribution-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: >-
+      github.event.label.name == 'approved' &&
+      startsWith(github.event.issue.title, '[مشارکت]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build the page from the issue
+        id: build
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          node .github/scripts/apply-contribution.mjs
+          {
+            echo "url=$(node -p 'require("/tmp/apply.json").url')"
+            echo "message<<APPLY_MESSAGE_EOF"
+            node -p 'require("/tmp/apply.json").message'
+            echo "APPLY_MESSAGE_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "takey-contribution[bot]"
+          git config user.email "takey-contribution@users.noreply.github.com"
+          git add contribute
+          if git diff --cached --quiet; then
+            echo "Nothing to commit: the contribution is already published."
+            exit 0
+          fi
+          git commit -m "Publish an approved community contribution (#${{ github.event.issue.number }}) [skip ci]"
+          git push
+
+      - name: Tell the contributor
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LIVE_URL: ${{ steps.build.outputs.url }}
+          MESSAGE: ${{ steps.build.outputs.message }}
+        run: |
+          set -euo pipefail
+          {
+            echo "$MESSAGE"
+            echo ""
+            echo "**نشانی صفحه:** $LIVE_URL"
+            echo ""
+            echo "این صفحه در فهرست \`contribute/published.json\` هم ثبت شد."
+          } > /tmp/comment.md
+          gh issue comment "${{ github.event.issue.number }}" --body-file /tmp/comment.md
+          gh issue close "${{ github.event.issue.number }}" --reason completed
+
+      - name: Report a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue comment "${{ github.event.issue.number }}" --body "❌ اعمال خودکار این پیشنهاد ممکن نشد؛ مالک سایت آن را دستی بررسی می‌کند." || true
+          gh issue edit "${{ github.event.issue.number }}" --remove-label approved || true
