@@ -43,6 +43,25 @@
     return Boolean(baseUrl());
   }
 
+  let infoCache = null;
+
+  async function configInfo() {
+    if (!infoCache) {
+      try {
+        infoCache = (await rawRequest("/config")) || {};
+      } catch (error) {
+        infoCache = {};
+      }
+    }
+    return infoCache;
+  }
+
+  // True when the Worker holds its own token, so writing needs no sign-in.
+  async function guestWrites() {
+    const info = await configInfo();
+    return Boolean(info.guest_writes);
+  }
+
   /* ------------------------------------------------------------- crypto */
 
   function randomString(bytes) {
@@ -234,8 +253,13 @@
         target.searchParams.set("client_id", info.client_id);
         target.searchParams.set("redirect_uri", info.callback_url || config.callbackUrl);
         target.searchParams.set("state", state);
-        target.searchParams.set("code_challenge", challenge);
-        target.searchParams.set("code_challenge_method", "S256");
+        if (info.mode === "oauth_app") {
+          // A classic OAuth App asks for scopes and needs no PKCE or install.
+          target.searchParams.set("scope", info.scope || "public_repo");
+        } else {
+          target.searchParams.set("code_challenge", challenge);
+          target.searchParams.set("code_challenge_method", "S256");
+        }
         target.searchParams.set("allow_signup", "true");
         location.assign(target.toString());
         return null;
@@ -347,6 +371,12 @@
   }
 
   async function postComment(text) {
+    // Comments are open to everyone: without a session the Worker signs with
+    // the site's own token.
+    if (!readSession()) {
+      if (!(await guestWrites())) throw new AuthError("unauthorized", 401);
+      return rawRequest("/api/comments", { method: "POST", body: { body: text } });
+    }
     return authorized("/api/comments", {
       method: "POST",
       body: { body: text },
@@ -358,6 +388,7 @@
     // Replies are open to everyone: without a session the Worker signs with the
     // site's own token, so the same page can post straight away.
     if (!session) {
+      if (!(await guestWrites())) throw new AuthError("unauthorized", 401);
       return rawRequest(
         "/api/comments/" + encodeURIComponent(number) + "/replies",
         { method: "POST", body: { body: text } }
@@ -477,6 +508,7 @@
     thread,
     postComment,
     postReply,
+    guestWrites,
     saveDraft,
     loadDraft,
     clearDraft,

@@ -113,7 +113,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
 <section id="comments" class="comments-section">
   <div class="eyebrow">گفت‌وگوی عمومی</div>
   <h2 class="heading">نظر شما چیست؟</h2>
-  <p class="intro">دیدگاهتان را همین‌جا بنویسید و با حساب GitHub وارد شوید. متن ننوشته از بین نمی‌رود: اگر هنگام ثبت نیاز به ورود باشد، متن شما ذخیره می‌شود و بعد از ورود ادامه می‌دهید. هر دیدگاه یک Issue در مخزن است و می‌توانید بدون ورود هم به دیدگاه دیگران پاسخ بدهید.</p>
+  <p class="intro">دیدگاه و پاسخ را همین‌جا بنویسید؛ بدون ورود و بدون اینکه به GitHub بروید ثبت می‌شود. اگر با حساب GitHub وارد شوید، دیدگاه با نام و آواتار خودتان ثبت می‌شود. متن ننوشته هم از بین نمی‌رود.</p>
 
   <form id="comment-form" class="comment-form">
     <label class="comment-label" for="comment-draft">دیدگاه شما</label>
@@ -123,7 +123,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
       <span class="comment-counter" id="comment-counter">۰ / ۵۰۰</span>
     </div>
     <button class="comment-button" id="comment-submit" type="submit">ثبت دیدگاه</button>
-    <p class="comment-form-status" id="comment-form-status" role="status" aria-live="polite">برای ثبت دیدگاه با حساب GitHub وارد شوید؛ پاسخ‌دادن بدون ورود هم ممکن است.</p>
+    <p class="comment-form-status" id="comment-form-status" role="status" aria-live="polite">بدون ورود هم می‌توانید دیدگاه بنویسید؛ برای ثبت با نام حساب خودتان، از دکمهٔ ورود بالای صفحه استفاده کنید.</p>
   </form>
 
   <div class="comments-toolbar">
@@ -133,7 +133,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
   <div class="comment-list" id="comment-list">
     <div class="comment-state">در حال بارگذاری دیدگاه‌ها…</div>
   </div>
-  <p class="comment-hint">برای ثبت دیدگاه، حساب GitHub لازم است؛ می‌توانید حساب رایگان بسازید. با یک بار ورود، تا زمان اعتبار توکن نیازی به ورود دوباره نیست. پاسخ‌دادن به دیدگاه دیگران بدون ورود هم همین‌جا انجام می‌شود.</p>
+  <p class="comment-hint">دیدگاه و پاسخ پس از انتشار عمومی است؛ اطلاعات محرمانه ننویسید. ثبت بدون ورود با نام سایت انجام می‌شود؛ برای نمایش نام خودتان وارد شوید.</p>
 </section>
 
 </main><footer><span>Golden Rial · نسخه پیشنهادی طراحی و محتوا</span><a href="#top">بازگشت به بالای صفحه</a><a href="previous/">نسخه قبلی سایت</a></footer>
@@ -168,6 +168,8 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
   let session = auth.session();
   let starred = false;
   let working = false;
+  // The Worker can sign writes itself, so no sign-in and no GitHub visit.
+  let guest = false;
 
   function setStatus(message, isError) {
     statusEl.textContent = message;
@@ -327,8 +329,16 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
     send.textContent = "ثبت پاسخ";
     const status = document.createElement("span");
     status.className = "reply-status";
-    if (!session) status.textContent = "بدون ورود هم می‌توانید پاسخ بدهید.";
+    if (!session) {
+      status.textContent = guest
+        ? "بدون ورود هم می‌توانید پاسخ بدهید."
+        : "برای پاسخ‌دادن با GitHub وارد شوید.";
+    }
     send.addEventListener("click", async () => {
+      if (!session && !guest) {
+        signIn(location.pathname + "#comments");
+        return;
+      }
       const text = area.value.trim();
       if (!text) {
         status.textContent = "متن پاسخ خالی است.";
@@ -477,7 +487,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
       setStatus("متن دیدگاه باید حداکثر ۵۰۰ نویسه باشد.", true);
       return;
     }
-    if (!session) {
+    if (!session && !guest) {
       auth.saveDraft(draft);
       setStatus("برای ثبت دیدگاه با GitHub وارد شوید؛ متن شما ذخیره شد و بعد از ورود برمی‌گردد.", false);
       signIn(location.pathname + "#comments");
@@ -490,7 +500,12 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
       auth.clearDraft();
       textarea.value = "";
       updateCounter();
-      setStatus("دیدگاه ثبت شد؛ ممنون از همراهی.", false);
+      setStatus(
+        session
+          ? "دیدگاه ثبت شد؛ ممنون از همراهی."
+          : "دیدگاه شما بدون ورود ثبت شد؛ ممنون از همراهی.",
+        false
+      );
       await loadComments();
     } catch (error) {
       setStatus(auth.messageFor(error), true);
@@ -503,6 +518,10 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
     const draft = auth.loadDraft();
     if (draft) textarea.value = draft;
     updateCounter();
+    guest = await auth.guestWrites();
+    if (!guest) {
+      setStatus("برای ثبت دیدگاه با حساب GitHub وارد شوید.", false);
+    }
     if (!auth.configured()) {
       setStatus("سرور دیدگاه‌ها هنوز راه‌اندازی نشده است؛ بعد از تنظیم، ورود و ثبت دیدگاه فعال می‌شود.", true);
     }

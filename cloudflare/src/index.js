@@ -29,6 +29,9 @@ function config(env) {
       .map((value) => value.trim())
       .filter(Boolean),
     botToken: env.TAKEY_BOT_TOKEN || "",
+    // A classic OAuth App has no installation step: its user tokens can star
+    // and comment on public repositories themselves.
+    oauthClientId: env.OAUTH_CLIENT_ID || "",
   };
 }
 
@@ -299,7 +302,8 @@ async function readJson(request) {
 }
 
 async function handleExchange(request, env, cfg) {
-  const secret = env.GITHUB_CLIENT_SECRET || "";
+  const oauthApp = Boolean(cfg.oauthClientId);
+  const secret = (oauthApp ? env.OAUTH_CLIENT_SECRET : env.GITHUB_CLIENT_SECRET) || "";
   if (!secret) return fail("server_not_configured", 503);
   if (!rateLimit(clientKey(request, "exchange"), 20, 60_000)) {
     return fail("too_many_requests", 429);
@@ -310,16 +314,20 @@ async function handleExchange(request, env, cfg) {
   const verifier = String(body.code_verifier || "");
   const redirectUri = String(body.redirect_uri || cfg.callbackUrl);
   if (!CODE_PATTERN.test(code)) return fail("invalid_code", 400);
-  if (!VERIFIER_PATTERN.test(verifier)) return fail("invalid_code_verifier", 400);
+  if (!oauthApp && !VERIFIER_PATTERN.test(verifier)) {
+    return fail("invalid_code_verifier", 400);
+  }
   if (redirectUri !== cfg.callbackUrl) return fail("invalid_redirect_uri", 400);
 
-  const { data } = await tokenRequest({
-    client_id: cfg.clientId,
+  const payload = {
+    client_id: oauthApp ? cfg.oauthClientId : cfg.clientId,
     client_secret: secret,
     code,
     redirect_uri: redirectUri,
-    code_verifier: verifier,
-  });
+  };
+  // A classic OAuth App does not use PKCE, so it gets no verifier.
+  if (!oauthApp) payload.code_verifier = verifier;
+  const { data } = await tokenRequest(payload);
   const tokens = tokenResponse(data);
   if (tokens.error) return fail(tokens.error, 400);
   return json(tokens);
@@ -356,11 +364,12 @@ async function handleMe(request, cfg) {
 
   let installation = null;
   // "none": the app is not installed on this account, "repo_missing":
-  // installed but without access to the repository, "ready", or "unknown"
-  // when GitHub will not say (a classic token cannot list installations).
-  let installationState = "unknown";
+  // installed but without access to the repository, "ready", "oauth_app"
+  // (no installation is needed at all), or "unknown" when GitHub will not
+  // say (a classic token cannot list installations).
+  let installationState = cfg.oauthClientId ? "oauth_app" : "unknown";
   let installedOn = "";
-  try {
+  if (!cfg.oauthClientId) try {
     const installs = await githubJson("/user/installations", token);
     if (installs.response.ok && installs.data && Array.isArray(installs.data.installations)) {
       const items = installs.data.installations;
@@ -400,7 +409,7 @@ async function handleMe(request, cfg) {
     name: data.name || data.login,
     avatar_url: data.avatar_url,
     html_url: data.html_url,
-    can_comment: Boolean(installation),
+    can_comment: Boolean(cfg.oauthClientId) || Boolean(installation),
     installation_state: installationState,
     installed_on: installedOn,
     installation,
@@ -452,19 +461,26 @@ async function handleStarWrite(request, cfg, starred) {
 }
 
 async function handleCommentCreate(request, cfg) {
-  const token = bearerToken(request);
-  if (!token) return fail("unauthorized", 401);
-  if (!rateLimit(clientKey(request, "comment"), 10, 60_000)) {
-    return fail("too_many_requests", 429);
-  }
+  const visitor = bearerToken(request);
+  const token = writerToken(request, cfg);
+  if (!token) return fail("server_not_configured", 503);
+  const allowed = visitor
+    ? rateLimit(clientKey(request, "comment"), 10, 60_000)
+    : rateLimit(clientKey(request, "comment-anon"), 2, 600_000);
+  if (!allowed) return fail("too_many_requests", 429);
   const body = await readJson(request);
   if (!body) return fail("invalid_json", 400);
   const comment = cleanComment(body.body);
   if (comment.error) return fail(comment.error, 400);
 
+  // A signed-out comment is posted by the site's own account, so the issue
+  // says who wrote it and how to reply.
+  const text = visitor
+    ? comment.text
+    : comment.text + "\n\n_ثبت‌شده از سایت Golden Rial، بدون ورود._";
   const { response, data } = await githubJson(repoPath(cfg) + "/issues", token, {
     method: "POST",
-    body: JSON.stringify({ title: COMMENT_TITLE, body: comment.text }),
+    body: JSON.stringify({ title: COMMENT_TITLE, body: text }),
   });
   if (response.status === 401 || response.status === 403) {
     return githubDenied(response, data, "comment");
@@ -578,7 +594,10 @@ export default {
         response = json({ ok: true, service: "takey-auth", time: new Date().toISOString() });
       } else if (path === "/config" && method === "GET") {
         response = json({
-          client_id: cfg.clientId,
+          client_id: cfg.oauthClientId || cfg.clientId,
+          mode: cfg.oauthClientId ? "oauth_app" : "app",
+          scope: cfg.oauthClientId ? "public_repo" : "",
+          guest_writes: Boolean(cfg.botToken),
           app_id: cfg.appId,
           repo: cfg.owner + "/" + cfg.repo,
           callback_url: cfg.callbackUrl,

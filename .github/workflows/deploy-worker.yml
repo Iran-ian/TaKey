@@ -108,6 +108,22 @@ jobs:
           fi
           printf '%s' "$TAKEY_BOT_TOKEN" | npx wrangler secret put TAKEY_BOT_TOKEN
 
+      - name: Set the optional OAuth App credentials on the Worker
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
+          OAUTH_CLIENT_SECRET: ${{ secrets.OAUTH_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "$OAUTH_CLIENT_ID" ] || [ -z "$OAUTH_CLIENT_SECRET" ]; then
+            echo "OAUTH_CLIENT_ID / OAUTH_CLIENT_SECRET are not set, so the site keeps the GitHub App login."
+            exit 0
+          fi
+          printf '%s' "$OAUTH_CLIENT_ID" | npx wrangler secret put OAUTH_CLIENT_ID
+          printf '%s' "$OAUTH_CLIENT_SECRET" | npx wrangler secret put OAUTH_CLIENT_SECRET
+
       - name: Write the Worker URL into the site config
         run: |
           set -euo pipefail
