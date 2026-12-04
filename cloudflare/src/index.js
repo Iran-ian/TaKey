@@ -137,15 +137,18 @@ function cleanComment(value) {
 /* --------------------------------------------------------------- GitHub */
 
 async function github(path, token, init = {}) {
+  const headers = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": USER_AGENT,
+    "X-GitHub-Api-Version": "2022-11-28",
+    ...(init.body ? { "Content-Type": "application/json" } : {}),
+  };
+  // Public reads (no token) must stay anonymous: a header such as
+  // "token undefined" is answered with 401 by GitHub.
+  if (token) headers.Authorization = "token " + token;
   const response = await fetch(GITHUB_API + path, {
     method: init.method || "GET",
-    headers: {
-      Accept: "application/vnd.github+json",
-      Authorization: "token " + token,
-      "User-Agent": USER_AGENT,
-      "X-GitHub-Api-Version": "2022-11-28",
-      ...(init.body ? { "Content-Type": "application/json" } : {}),
-    },
+    headers,
     body: init.body,
     cf: { cacheTtl: 0 },
   });
