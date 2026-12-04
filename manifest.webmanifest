@@ -1,0 +1,17 @@
+{
+  "name": "تا کی؟ — پول بر پایه طلا",
+  "short_name": "تا کی؟",
+  "description": "پیشنهاد پول بر پایه طلا برای ایران: حساب طلایی به گرم طلا، پرداخت دیجیتال، و حرکت مردمی برای تغییر قواعد پول.",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#10120f",
+  "theme_color": "#10120f",
+  "icons": [
+    { "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

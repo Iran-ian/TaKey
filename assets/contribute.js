@@ -723,7 +723,7 @@
         h("a", { class: "inline-link", href: "#top", text: "← همهٔ پیشنهادها" })
       )
     );
-    document.title = proposal.title + " · مشارکت مردمی | Golden Rial";
+    document.title = proposal.title + " · مشارکت مردمی | تا کی؟";
   }
 
   async function reviewProposal(number, decision) {
@@ -753,7 +753,7 @@
       if (!target) {
         hub.hidden = false;
         view.hidden = true;
-        document.title = "مشارکت مردمی | Golden Rial";
+        document.title = "مشارکت مردمی | تا کی؟";
         return;
       }
       hub.hidden = true;

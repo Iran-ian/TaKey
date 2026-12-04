@@ -227,29 +227,54 @@ if (kind === "edit") {
   mkdirSync(dir, { recursive: true });
   const canonical = SITE + "/contribute/pages/" + slug + "/";
   const label = KINDS[kind];
+  // The page is real content that the owner approved, so it is indexable and
+  // carries its own Article data instead of only social tags.
+  const articleJson = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: title,
+    description: summary,
+    inLanguage: "fa-IR",
+    datePublished: new Date().toISOString(),
+    author: { "@type": "Person", name: author, url: "https://github.com/" + author },
+    publisher: { "@id": SITE + "/#organization" },
+    isPartOf: { "@id": SITE + "/#website" },
+    mainEntityOfPage: canonical,
+  }).replace(/</g, "\\u003c");
   const page = `<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10120f">
-<title>${escapeHtml(title)} | Golden Rial</title>
+<title>${escapeHtml(title)} | تا کی؟</title>
 <meta name="description" content="${escapeHtml(summary)}">
 <link rel="canonical" href="${canonical}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<script type="application/ld+json">
+${articleJson}
+</script>
 <meta property="og:type" content="article">
-<meta property="og:site_name" content="Golden Rial">
+<meta property="og:site_name" content="تا کی؟">
 <meta property="og:locale" content="fa_IR">
 <meta property="og:url" content="${canonical}">
 <meta property="og:title" content="${escapeHtml(title)}">
 <meta property="og:description" content="${escapeHtml(summary)}">
 <meta property="og:image" content="${SITE}/assets/og.jpg">
+<meta property="og:image:alt" content="نشان تا کی؟ (TaKey) روی پس‌زمینهٔ تیره">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escapeHtml(title)} | تا کی؟">
+<meta name="twitter:description" content="${escapeHtml(summary)}">
 <meta name="twitter:image" content="${SITE}/assets/og.jpg">
+<meta name="twitter:image:alt" content="نشان تا کی؟ (TaKey)">
 <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="icon" sizes="32x32" href="../../../assets/icons/icon-32.png" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="../../../assets/icons/icon-180.png">
+<link rel="manifest" href="../../../manifest.webmanifest">
 <link rel="stylesheet" href="../page.css">
 </head>
 <body><div class="wrap">
-<header><a class="brand" href="../../../"><span class="brandmark">◈</span> Golden Rial</a><a class="back" href="../../">مشارکت مردمی</a></header>
+<header><a class="brand" href="../../../"><span class="brandmark">◈</span> تــا کِــی؟</a><a class="back" href="../../">مشارکت مردمی</a></header>
 <main class="page">
 <p class="eyebrow">${escapeHtml(label)} · مشارکت مردمی</p>
 <h1>${escapeHtml(title)}</h1>
@@ -293,6 +318,31 @@ if (existsSync(catalogPath)) {
     catalog = { updated: "", items: [] };
   }
 }
+/**
+ * A published page must also be discoverable, so it is added to the site's
+ * sitemap once. Edits are Markdown files, not pages, so they stay out.
+ */
+function addToSitemap(url) {
+  const path = "sitemap.xml";
+  if (!existsSync(path)) return;
+  let xml = readFileSync(path, "utf8");
+  if (xml.includes("<loc>" + url + "</loc>")) return;
+  const entry = [
+    "  <url>",
+    "    <loc>" + url + "</loc>",
+    "    <lastmod>" + new Date().toISOString().slice(0, 10) + "</lastmod>",
+    "    <changefreq>monthly</changefreq>",
+    "    <priority>0.6</priority>",
+    "  </url>",
+    "",
+  ].join("\n");
+  xml = xml.replace("</urlset>", entry + "</urlset>");
+  writeFileSync(path, xml);
+  console.log("Added to sitemap: " + url);
+}
+
+if (kind !== "edit") addToSitemap(canonical);
+
 const items = catalog.items.filter((entry) => !(entry.slug === slug && entry.kind === kind));
 items.unshift(item);
 const next = {

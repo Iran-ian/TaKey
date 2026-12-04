@@ -1,4 +1,4 @@
-# Golden Rial — https://taakeey.github.io/
+# تا کی؟ (TaKey) — https://taakeey.github.io/
 # The site now lives at the root of the organization site (taakeey.github.io),
 # so this robots.txt is read directly at /robots.txt.
 User-agent: *

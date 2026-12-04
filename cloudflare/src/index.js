@@ -855,7 +855,7 @@ async function handleCommentCreate(request, cfg) {
   // says who wrote it and how to reply.
   const text = visitor
     ? comment.text
-    : comment.text + "\n\n_ثبت‌شده از سایت Golden Rial، بدون ورود._";
+    : comment.text + "\n\n_ثبت‌شده از سایت تا کی؟، بدون ورود._";
   const { response, data } = await githubJson(repoPath(cfg) + "/issues", token, {
     method: "POST",
     body: JSON.stringify({ title: COMMENT_TITLE, body: text }),
