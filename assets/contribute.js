@@ -287,10 +287,12 @@
         class: "badge published" + (item.kind === "edit" ? " edit" : ""),
         text: item.kind_label || KIND_LABELS[item.kind] || "منتشرشده",
       });
+      const target =
+        item.kind === "edit" && item.repo_url ? item.repo_url : item.url || "#";
       const title = h(
         "h3",
         null,
-        h("a", { href: item.url || "#", text: item.title || item.slug })
+        h("a", { href: target, text: item.title || item.slug })
       );
       card.append(badge, title);
       if (item.summary) card.append(h("p", { text: item.summary }));
