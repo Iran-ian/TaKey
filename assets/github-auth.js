@@ -354,6 +354,15 @@
   }
 
   async function postReply(number, text) {
+    const session = readSession();
+    // Replies are open to everyone: without a session the Worker signs with the
+    // site's own token, so the same page can post straight away.
+    if (!session) {
+      return rawRequest(
+        "/api/comments/" + encodeURIComponent(number) + "/replies",
+        { method: "POST", body: { body: text } }
+      );
+    }
     return authorized(
       "/api/comments/" + encodeURIComponent(number) + "/replies",
       { method: "POST", body: { body: text } }

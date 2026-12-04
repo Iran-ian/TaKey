@@ -113,7 +113,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
 <section id="comments" class="comments-section">
   <div class="eyebrow">گفت‌وگوی عمومی</div>
   <h2 class="heading">نظر شما چیست؟</h2>
-  <p class="intro">دیدگاهتان را همین‌جا بنویسید و با حساب GitHub وارد شوید. متن ننوشته از بین نمی‌رود: اگر هنگام ثبت نیاز به ورود باشد، متن شما ذخیره می‌شود و بعد از ورود ادامه می‌دهید. هر دیدگاه یک Issue در مخزن است و می‌توانید به دیدگاه دیگران هم پاسخ بدهید.</p>
+  <p class="intro">دیدگاهتان را همین‌جا بنویسید و با حساب GitHub وارد شوید. متن ننوشته از بین نمی‌رود: اگر هنگام ثبت نیاز به ورود باشد، متن شما ذخیره می‌شود و بعد از ورود ادامه می‌دهید. هر دیدگاه یک Issue در مخزن است و می‌توانید بدون ورود هم به دیدگاه دیگران پاسخ بدهید.</p>
 
   <form id="comment-form" class="comment-form">
     <label class="comment-label" for="comment-draft">دیدگاه شما</label>
@@ -123,7 +123,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
       <span class="comment-counter" id="comment-counter">۰ / ۵۰۰</span>
     </div>
     <button class="comment-button" id="comment-submit" type="submit">ثبت دیدگاه</button>
-    <p class="comment-form-status" id="comment-form-status" role="status" aria-live="polite">برای ثبت دیدگاه یا پاسخ، با حساب GitHub وارد شوید.</p>
+    <p class="comment-form-status" id="comment-form-status" role="status" aria-live="polite">برای ثبت دیدگاه با حساب GitHub وارد شوید؛ پاسخ‌دادن بدون ورود هم ممکن است.</p>
   </form>
 
   <div class="comments-toolbar">
@@ -133,7 +133,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
   <div class="comment-list" id="comment-list">
     <div class="comment-state">در حال بارگذاری دیدگاه‌ها…</div>
   </div>
-  <p class="comment-hint">برای ثبت دیدگاه و پاسخ‌دادن، حساب GitHub لازم است؛ می‌توانید حساب رایگان بسازید. با یک بار ورود، تا زمان اعتبار توکن نیازی به ورود دوباره نیست و متن دیدگاه و پاسخ مستقیم در همان صفحه ثبت می‌شود.</p>
+  <p class="comment-hint">برای ثبت دیدگاه، حساب GitHub لازم است؛ می‌توانید حساب رایگان بسازید. با یک بار ورود، تا زمان اعتبار توکن نیازی به ورود دوباره نیست. پاسخ‌دادن به دیدگاه دیگران بدون ورود هم همین‌جا انجام می‌شود.</p>
 </section>
 
 </main><footer><span>Golden Rial · نسخه پیشنهادی طراحی و محتوا</span><a href="#top">بازگشت به بالای صفحه</a><a href="previous/">نسخه قبلی سایت</a></footer>
@@ -327,12 +327,8 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
     send.textContent = "ثبت پاسخ";
     const status = document.createElement("span");
     status.className = "reply-status";
-    if (!session) status.textContent = "برای پاسخ‌دادن با GitHub وارد شوید.";
+    if (!session) status.textContent = "بدون ورود هم می‌توانید پاسخ بدهید.";
     send.addEventListener("click", async () => {
-      if (!session) {
-        signIn(location.pathname + "#comments");
-        return;
-      }
       const text = area.value.trim();
       if (!text) {
         status.textContent = "متن پاسخ خالی است.";

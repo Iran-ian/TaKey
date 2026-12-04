@@ -95,6 +95,19 @@ jobs:
           fi
           printf '%s' "$GITHUB_CLIENT_SECRET" | npx wrangler secret put GITHUB_CLIENT_SECRET
 
+      - name: Set TAKEY_BOT_TOKEN on the Worker
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TAKEY_BOT_TOKEN: ${{ secrets.TAKEY_BOT_TOKEN }}
+        run: |
+          if [ -z "$TAKEY_BOT_TOKEN" ]; then
+            echo "::warning::TAKEY_BOT_TOKEN is not set, so replies from signed-out visitors stay disabled."
+            exit 0
+          fi
+          printf '%s' "$TAKEY_BOT_TOKEN" | npx wrangler secret put TAKEY_BOT_TOKEN
+
       - name: Write the Worker URL into the site config
         run: |
           set -euo pipefail

@@ -28,6 +28,7 @@ function config(env) {
       .split(",")
       .map((value) => value.trim())
       .filter(Boolean),
+    botToken: env.TAKEY_BOT_TOKEN || "",
   };
 }
 
@@ -122,6 +123,15 @@ function bearerToken(request) {
   const match = /^Bearer\s+(\S+)$/.exec(header);
   if (!match) return "";
   return TOKEN_PATTERN.test(match[1]) ? match[1] : "";
+}
+
+/**
+ * Replies are open to every visitor, so when nobody is signed in the Worker
+ * signs with the site's own token. It only ever lives here as a Worker secret
+ * (TAKEY_BOT_TOKEN); the browser never sees it.
+ */
+function writerToken(request, cfg) {
+  return bearerToken(request) || cfg.botToken || "";
 }
 
 function cleanComment(value) {
@@ -452,12 +462,16 @@ async function handleCommentCreate(request, cfg) {
 }
 
 async function handleReplyCreate(request, cfg, number) {
-  const token = bearerToken(request);
-  if (!token) return fail("unauthorized", 401);
+  const visitor = bearerToken(request);
+  const token = writerToken(request, cfg);
+  if (!token) return fail("server_not_configured", 503);
   if (!ISSUE_NUMBER_PATTERN.test(number)) return fail("invalid_issue_number", 400);
-  if (!rateLimit(clientKey(request, "reply"), 10, 60_000)) {
-    return fail("too_many_requests", 429);
-  }
+  // Signed-out replies all spend the site's own token, so they get a smaller
+  // budget per visitor than the ones made with a real session.
+  const allowed = visitor
+    ? rateLimit(clientKey(request, "reply"), 10, 60_000)
+    : rateLimit(clientKey(request, "reply-anon"), 3, 300_000);
+  if (!allowed) return fail("too_many_requests", 429);
   const body = await readJson(request);
   if (!body) return fail("invalid_json", 400);
   const comment = cleanComment(body.body);
