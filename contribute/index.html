@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10120f">
+<meta name="description" content="مشارکت مردمی در TaKey: هر کس با حساب GitHub می‌تواند صفحهٔ جدید پیشنهاد کند، محتوا بنویسد یا بخشی از سایت را ویرایش کند؛ پیشنهاد در نشانی خودش دیده می‌شود و پس از تأیید مالک روی سایت اصلی منتشر می‌شود.">
+<title>مشارکت مردمی | توسعه سایت و تولید محتوا — Golden Rial</title>
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://iran-ian.github.io/TaKey/contribute/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Golden Rial">
+<meta property="og:locale" content="fa_IR">
+<meta property="og:url" content="https://iran-ian.github.io/TaKey/contribute/">
+<meta property="og:title" content="مشارکت مردمی | توسعه سایت و تولید محتوا — Golden Rial">
+<meta property="og:description" content="صفحهٔ جدید، محتوا یا ویرایش سایت را پیشنهاد بده؛ بعد از تأیید مالک روی سایت اصلی منتشر می‌شود.">
+<meta property="og:image" content="https://iran-ian.github.io/TaKey/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://iran-ian.github.io/TaKey/assets/og.jpg">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../favicon.svg">
+<link rel="preconnect" href="https://takey-auth.takey-auth.workers.dev" crossorigin>
+<style>
+:root{--bg:#10120f;--surface:#191c17;--surface2:#22251e;--text:#f4f2e9;--muted:#a9ada2;--gold:#e4bd64;--acid:#dfff55;--line:#34382f;--red:#e58c74;--max:1080px}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,"Segoe UI",Arial,sans-serif;line-height:1.95}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(var(--max),calc(100% - 34px));margin:auto}
+header{min-height:68px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#10120fef;backdrop-filter:blur(12px);z-index:9}
+.brand{font-weight:900;display:flex;align-items:center;gap:9px;flex:none;white-space:nowrap;font-size:15px}
+.brandmark{color:var(--gold);font-size:25px}
+.brand-tag{font-size:10px;color:var(--gold);font-weight:normal}
+nav{display:flex;gap:16px;color:#c3c6bc;font-size:12px;flex-wrap:wrap}
+nav a:hover{color:var(--acid)}
+.btn{display:inline-block;background:var(--acid);color:#161910;padding:11px 20px;border-radius:999px;font-weight:bold;font-size:13px;border:0;cursor:pointer;font-family:inherit}
+.btn:hover{filter:brightness(1.06)}
+.btn.secondary{border:1px solid #6c704f;background:transparent;color:var(--acid)}
+.btn.gold{background:var(--gold);color:#171a14}
+.btn.small{padding:8px 14px;font-size:12px}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.btn:disabled{opacity:.55;cursor:progress}
+.auth-slot{flex:none;font-size:12px;display:flex;align-items:center;gap:8px;max-width:38vw}
+.identity{display:flex;align-items:center;gap:7px;min-width:0}
+.avatar{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);flex:none}
+.login{display:block;max-width:9em;direction:ltr;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d6d8ce}
+section{padding:52px 0;border-top:1px solid var(--line)}
+.hero{padding:56px 0 34px;border-top:0}
+.eyebrow{font-size:12px;color:var(--gold);font-weight:bold;letter-spacing:.3px}
+.hero h1{font-size:clamp(32px,6vw,62px);line-height:1.3;margin:10px 0 14px;letter-spacing:-1px}
+.hero h1 em{font-style:normal;color:var(--acid)}
+.lead{font-size:clamp(15px,2vw,19px);max-width:820px;color:#d6d8ce;margin:0}
+.buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;align-items:center}
+.fine{font-size:11.5px;color:var(--muted);margin:14px 0 0}
+.heading{font-size:clamp(24px,4vw,38px);line-height:1.5;margin:8px 0 12px}
+.heading span{color:var(--gold)}
+.intro{max-width:820px;color:var(--muted);font-size:14px;margin:0 0 8px}
+.tiny{font-size:11.5px;color:var(--muted);margin:8px 0 0}
+.tiny code,.intro code,.callout code,li code{background:#20241c;border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:12px;direction:ltr;display:inline-block;color:#dfe2d6}
+.inline-link{color:var(--acid);border-bottom:1px dotted #6c704f}
+.steps{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:22px}
+.step{border:1px solid var(--line);background:linear-gradient(160deg,#1b1e18,#151713);border-radius:15px;padding:16px 18px;display:grid;grid-template-columns:34px 1fr;gap:12px}
+.stepnum{width:30px;height:30px;border-radius:50%;border:1px solid var(--gold);color:var(--gold);display:grid;place-items:center;font-size:12px;font-weight:bold}
+.step h3{margin:0 0 4px;font-size:15px}
+.step p{margin:0;font-size:12.5px;color:var(--muted)}
+.callout{border-right:3px solid var(--gold);background:#201d17;padding:14px 16px;border-radius:0 12px 12px 0;font-size:12.5px;color:#d8cba9;margin-top:22px}
+.callout b{color:var(--gold)}
+.copilot{margin-top:22px;border:1px solid #4a503d;background:#1a1d17;border-radius:16px;padding:18px}
+.copilot h3{margin:0 0 6px;font-size:16px;color:var(--acid)}
+.copilot p{margin:0;font-size:12.5px;color:#d3d6ca}
+#prompt-text{width:100%;margin-top:10px;border:1px solid #454a3d;border-radius:10px;padding:10px;background:#11140f;color:var(--text);font:inherit;font-size:12px;line-height:1.8;direction:rtl}
+.toolbar{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.count{font-size:11.5px;color:var(--gold)}
+.form{display:grid;gap:14px;margin-top:20px;border:1px solid var(--line);background:var(--surface);border-radius:18px;padding:20px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:grid;gap:6px;font-size:12.5px;color:#c9ccc1}
+.field span{font-weight:bold}
+.field input,.field select,.field textarea{width:100%;border:1px solid #454a3d;border-radius:10px;padding:10px 12px;background:#11140f;color:var(--text);font:inherit;font-size:13px;line-height:1.8}
+.field textarea{min-height:180px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid #6c704f;outline-offset:1px}
+#slug{direction:ltr;text-align:left;font-family:ui-monospace,Consolas,monospace}
+.form-footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.check{display:grid;grid-template-columns:20px 1fr;gap:8px;align-items:start;font-size:12px;color:#d3d6ca}
+.check input{margin-top:6px}
+.status{font-size:12px;color:var(--muted);margin:0;min-height:1.6em}
+.status.error{color:#f0c2b6}
+.status.ok{color:var(--acid)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.cards:empty{margin-top:0}
+.card{border:1px solid var(--line);background:var(--surface);border-radius:15px;padding:16px;display:flex;flex-direction:column;gap:7px}
+.card h3{margin:0;font-size:15px;line-height:1.6}
+.card h3 a:hover{color:var(--acid)}
+.card p{margin:0;font-size:12px;color:var(--muted)}
+.badge{align-self:flex-start;font-size:10.5px;border:1px solid #4f553f;border-radius:999px;padding:3px 9px;color:var(--gold);background:#1c1f17}
+.badge.published{border-color:#557a3d;color:var(--acid)}
+.badge.edit{border-color:#6d5a3f;color:#e5c9a4}
+.cardmeta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:11px;color:#8b9084;margin-top:auto;padding-top:6px}
+.cardmeta a{color:#c9ccc1;direction:ltr}
+.cardmeta a:hover{color:var(--acid)}
+.cardactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cardactions .btn{padding:7px 12px;font-size:11.5px}
+.cardactions .btn.reject{background:transparent;border:1px solid #8a4a3a;color:#f0c2b6}
+.state{border:1px dashed var(--line);border-radius:13px;padding:16px;font-size:12.5px;color:var(--muted);background:#151714}
+.rules{margin:14px 0 0;padding-right:20px;font-size:13px;color:#d6d9cd}
+.rules li{margin-bottom:8px}
+.rules b{color:var(--gold)}
+.note{border:1px solid var(--line);background:#181b15;border-radius:12px;padding:13px 15px;color:var(--muted);font-size:12px;margin-top:18px}
+footer{display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between;border-top:1px solid var(--line);padding:22px 0 34px;font-size:11.5px;color:var(--muted)}
+footer a{color:var(--acid)}
+.view{padding:30px 0 46px;border-top:0}
+.view .back{display:inline-block;font-size:12px;color:var(--acid);margin-bottom:14px}
+.view-banner{border:1px dashed #6d5a3f;background:#201d17;color:#e5c9a4;border-radius:12px;padding:12px 14px;font-size:12px;margin-bottom:16px}
+.view-banner.published{border-color:#557a3d;background:#171d13;color:var(--acid)}
+.view-banner b{color:inherit}
+.view h1{font-size:clamp(24px,4.4vw,40px);line-height:1.5;margin:6px 0 10px}
+.view .summary{color:#d6d8ce;font-size:14px;margin:0 0 10px;max-width:760px}
+.view .meta{font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:9px 0;margin:0}
+.view .meta a{color:var(--gold)}
+.ownerbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;border:1px solid var(--line);background:#191c17;border-radius:13px;padding:12px 14px;margin-top:14px;font-size:12px;color:var(--muted)}
+.prose{margin-top:20px;font-size:14px;color:#e4e5da}
+.prose h2{font-size:21px;margin:24px 0 8px;color:var(--text)}
+.prose h3{font-size:17px;margin:20px 0 6px;color:var(--gold)}
+.prose h4{font-size:15px;margin:16px 0 5px;color:var(--muted)}
+.prose p{margin:0 0 12px}
+.prose ul,.prose ol{padding-right:22px;margin:0 0 12px}
+.prose li{margin-bottom:5px}
+.prose blockquote{margin:14px 0;padding:10px 14px;border-right:3px solid var(--gold);background:#1d1a14;color:#ded2b6;border-radius:0 10px 10px 0}
+.prose code{background:#20241c;border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:12.5px;direction:ltr;display:inline-block}
+.prose pre{background:#161913;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;direction:ltr;text-align:left}
+.prose pre code{background:none;border:0;padding:0}
+.prose a{color:var(--acid);border-bottom:1px dotted #6c704f}
+.prose hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+@media(max-width:760px){.cards,.steps,.row{grid-template-columns:1fr}.auth-slot{max-width:46vw}.login{max-width:6.5em}}
+</style>
+</head>
+<body>
+<div class="wrap" id="top">
+<header>
+  <a class="brand" href="../"><span class="brandmark">◈</span> Golden Rial <span class="brand-tag">مشارکت مردمی</span></a>
+  <nav><a href="#plan">پلن</a><a href="#submit">ثبت پیشنهاد</a><a href="#pending">در انتظار</a><a href="#published">منتشرشده</a><a href="../">صفحه اصلی</a></nav>
+  <div class="auth-slot" id="auth-slot"></div>
+</header>
+
+<main id="hub">
+<section class="hero">
+  <div class="eyebrow">مشارکت مردمی · توسعهٔ سایت و تولید محتوا</div>
+  <h1>این سایت را <em>با هم</em> بسازیم.</h1>
+  <p class="lead">TaKey یک ایده است، نه یک شرکت. هر کس با حساب GitHub می‌تواند صفحهٔ تازه پیشنهاد کند، محتوای تحلیلی بنویسد یا بخشی از همین سایت را ویرایش کند. پیشنهاد هر کس در نشانی خودش دیده می‌شود و بعد از تأیید، روی سایت اصلی می‌نشیند.</p>
+  <div class="buttons"><a class="btn" href="#submit">پیشنهادت را ثبت کن</a><a class="btn secondary" href="#plan">اول پلن را ببین</a></div>
+  <p class="fine">بدون ثبت‌نام جدید · بدون دسترسی نوشتن مستقیم به مخزن · انتشار فقط با تأیید مالک</p>
+</section>
+
+<section id="plan">
+  <div class="eyebrow">پلن مشارکت</div>
+  <h2 class="heading">مشارکت چطور <span>کار می‌کند؟</span></h2>
+  <p class="intro">مشارکت باید برای مردم راحت باشد و برای سایت امن. به‌جای دادن دسترسی نوشتن به مخزن، پیشنهادها را از مسیر GitHub Issues می‌گیریم؛ هر پیشنهاد یک نشانی قابل‌دیدن دارد و فقط مالک سایت آن را منتشر می‌کند. این همان الگوی «پیشنهاد عمومی، تأیید مالک، انتشار خودکار» است.</p>
+  <div class="steps">
+    <div class="step"><div class="stepnum">۰۱</div><div><h3>با GitHub وارد شو</h3><p>همان حساب GitHub که داری هویت مشارکت است؛ ثبت‌نام جدید، ایمیل و رمز تازه لازم نیست. پروفایل عمومی تو کنار پیشنهادت دیده می‌شود.</p></div></div>
+    <div class="step"><div class="stepnum">۰۲</div><div><h3>پیشنهادت را بنویس</h3><p>عنوان، مسیر لاتین (slug)، خلاصه و متن. می‌توانی با GitHub Copilot در ویرایشگر خودت بنویسی و خروجی را اینجا بچسبانی — پرامپت آماده پایین همین صفحه است.</p></div></div>
+    <div class="step"><div class="stepnum">۰۳</div><div><h3>پیش‌نمایش در نشانی خودت</h3><p>پیشنهاد به‌صورت یک Issue ثبت می‌شود و در نشانی <code>contribute/#/u/&lt;نام تو&gt;/&lt;مسیر&gt;</code> دیده می‌شود. این نشانی هنوز بخشی از سایت اصلی نیست.</p></div></div>
+    <div class="step"><div class="stepnum">۰۴</div><div><h3>بررسی و تأیید مالک</h3><p>مالک سایت پیشنهاد را می‌خواند و تأیید یا رد می‌کند. با تأیید، یک GitHub Action صفحه را از Issue می‌سازد، با نام تو منتشر می‌کند و در فهرست منتشرشده‌ها ثبت می‌کند.</p></div></div>
+  </div>
+  <div class="callout"><b>هیچ پیشنهادی بدون تأیید منتشر نمی‌شود.</b> نشانی <code>#/u/…</code> فقط پیش‌نمایش است؛ متن پیشنهادها به‌صورت متن ساده (Markdown) نمایش داده می‌شود، نه HTML اجراشدنی. برای ویرایش صفحهٔ موجود هم هیچ‌کس دسترسی مستقیم به فایل‌ها نمی‌گیرد؛ پیشنهاد ویرایش به‌صورت یک سند جدا ثبت و بررسی می‌شود.</div>
+  <div class="copilot">
+    <h3>GitHub Copilot چه نقشی دارد؟</h3>
+    <p>Copilot ابزار نوشتن متن و کد است، نه یک دسترسی ویژه: هر مشارکت‌کننده در ویرایشگر یا چت خودش با Copilot پیشنهاد را می‌نویسد و خروجی را اینجا می‌چسباند. برای همین به هیچ scope اضافه‌ای در ورود GitHub نیاز نیست؛ همان ورودی که برای دیدگاه و ستاره استفاده می‌شود کافی است. اگر خواستی، می‌توانی مخزن را در Codespaces باز کنی و تغییر را همان‌جا ببینی.</p>
+    <div class="buttons"><button class="btn gold" type="button" id="copy-prompt">کپی پرامپت آماده برای Copilot</button><a class="btn secondary" href="https://github.com/Iran-ian/TaKey" target="_blank" rel="noopener">مشاهدهٔ مخزن</a></div>
+    <p class="tiny" id="prompt-status" role="status" aria-live="polite">پرامپت را کپی کن، در Copilot بچسبان، خروجی را در «متن پیشنهادی» بیاور.</p>
+    <textarea id="prompt-text" readonly hidden rows="7" aria-label="پرامپت آماده برای Copilot"></textarea>
+  </div>
+</section>
+
+<section id="submit">
+  <div class="eyebrow">ثبت پیشنهاد</div>
+  <h2 class="heading">پیشنهادت را <span>ثبت کن</span></h2>
+  <p class="intro">پیشنهاد به‌صورت یک Issue در مخزن <code>Iran-ian/TaKey</code> ثبت می‌شود؛ نویسندهٔ آن حساب GitHub توست و در نشانی پیش‌نمایش دیده می‌شود. متن پیشنهاد عمومی است.</p>
+  <form id="proposal-form" class="form" novalidate>
+    <div class="row">
+      <label class="field"><span>نوع پیشنهاد</span>
+        <select id="kind" name="kind">
+          <option value="page">صفحهٔ جدید</option>
+          <option value="content">محتوای تحلیلی</option>
+          <option value="edit">ویرایش بخشی از سایت اصلی</option>
+        </select>
+      </label>
+      <label class="field"><span>مسیر پیشنهادی (slug)</span>
+        <input id="slug" name="slug" type="text" inputmode="latin" maxlength="41" autocomplete="off" placeholder="energy-prices">
+      </label>
+    </div>
+    <p class="tiny">مسیر با حروف کوچک لاتین و خط تیره ساخته می‌شود؛ مثل <code>energy-prices</code>. نشانی پیش‌نمایش: <code>contribute/#/u/&lt;نام تو&gt;/&lt;مسیر&gt;</code></p>
+    <label class="field"><span>عنوان</span><input id="title" name="title" type="text" maxlength="90" placeholder="چرا قیمت انرژی باید شفاف باشد"></label>
+    <label class="field"><span>خلاصه (حداکثر ۲۲۰ نویسه)</span><input id="summary" name="summary" type="text" maxlength="220" placeholder="در یک جمله بگو این پیشنهاد چه چیزی را تغییر می‌دهد"></label>
+    <label class="field"><span>متن پیشنهادی (Markdown)</span><textarea id="content" name="content" rows="12" maxlength="20000" placeholder="## مسئله&#10;متن…&#10;&#10;## پیشنهاد&#10;متن…&#10;&#10;## منابع&#10;- منبع…"></textarea></label>
+    <div class="form-footer"><span class="tiny" id="content-counter">۰ / ۲۰٬۰۰۰ نویسه</span><span class="tiny" id="form-gate"></span></div>
+    <label class="check"><input id="agree" type="checkbox"> <span>خوانده‌ام که این پیشنهاد فقط پس از تأیید مالک روی سایت اصلی منتشر می‌شود و متن آن عمومی است؛ اطلاعات محرمانه نمی‌نویسم.</span></label>
+    <div class="buttons"><button class="btn" id="submit-proposal" type="submit">ثبت پیشنهاد</button></div>
+    <p class="status" id="form-status" role="status" aria-live="polite"></p>
+  </form>
+</section>
+
+<section id="pending">
+  <div class="toolbar"><h2 class="heading" style="margin-bottom:0">در انتظار <span>بررسی</span></h2><span class="count" id="pending-count">در حال دریافت…</span></div>
+  <p class="intro">پیشنهادهای باز؛ هر کس می‌تواند بخواند. دکمهٔ تأیید یا رد فقط برای مالک سایت نمایش داده می‌شود و خود Worker هم فقط به او اجازه می‌دهد.</p>
+  <p class="status" id="pending-note" role="status" aria-live="polite"></p>
+  <div class="cards" id="pending-list"></div>
+</section>
+
+<section id="published">
+  <div class="toolbar"><h2 class="heading" style="margin-bottom:0">منتشرشده‌ها</h2><span class="count" id="published-count">در حال دریافت…</span></div>
+  <p class="intro">صفحه‌ها و محتواهایی که تأیید شده‌اند و روی سایت اصلی هستند. فهرست خام: <a class="inline-link" href="published.json">published.json</a>.</p>
+  <p class="status" id="published-note" role="status" aria-live="polite"></p>
+  <div class="cards" id="published-list"></div>
+</section>
+
+<section id="rules">
+  <div class="eyebrow">قواعد</div>
+  <h2 class="heading">قواعد و <span>امنیت</span></h2>
+  <ul class="rules">
+    <li><b>تأیید مالک لازم است.</b> پیشنهاد تا تأیید فقط پیش‌نمایش است و روی صفحهٔ اصلی یا فهرست منتشرشده‌ها نمی‌آید.</li>
+    <li><b>HTML اجرا نمی‌شود.</b> متن پیشنهاد به‌صورت Markdown خوانده و همهٔ نشانه‌های HTML بی‌اثر می‌شوند؛ لینک فقط <code>http</code> و <code>https</code>.</li>
+    <li><b>نام کاربری عمومی است.</b> نویسندهٔ هر پیشنهاد با نام و آواتار GitHub کنار آن دیده می‌شود.</li>
+    <li><b>جای صفحهٔ موجود را بدون اجازه نمی‌گیریم.</b> پیشنهاد «ویرایش» به‌صورت یک سند پیشنهادی ثبت می‌شود و مالک آن را دستی در صفحهٔ اصلی اعمال می‌کند.</li>
+    <li><b>بدون ذخیرهٔ توکن در سایت.</b> ورود با GitHub انجام می‌شود و توکن فقط در مرورگر خودت می‌ماند؛ متن پیشنهادها در Issueهای مخزن است.</li>
+    <li><b>محتوا باید مربوط و مستند باشد.</b> تبلیغ، توهین، محتوای دارای حق‌نشر دیگران و اطلاعات شخصی پذیرفته نمی‌شود.</li>
+    <li><b>محدودیت نرخ.</b> هر کاربر در هر دقیقه چند درخواست و هر IP در هر بازه تعداد محدودی پیشنهاد می‌فرستد تا سیل پیشنهاد پیش نیاید.</li>
+  </ul>
+  <div class="note">اگر پیشنهادت تأیید نشد، دلیل را در همان Issue می‌خوانی و می‌توانی نسخهٔ اصلاح‌شده را دوباره بفرستی.</div>
+</section>
+</main>
+
+<section id="view" class="view" hidden>
+  <a class="back" href="#top">→ بازگشت به مشارکت مردمی</a>
+  <div id="view-body"></div>
+</section>
+
+<footer>
+  <span>Golden Rial · مشارکت مردمی</span>
+  <a href="../">صفحهٔ اصلی</a>
+  <a href="../policy/">سند سیاست‌گذاری</a>
+  <a href="../previous/">نسخهٔ قبلی</a>
+  <a href="https://github.com/Iran-ian/TaKey" target="_blank" rel="noopener">مخزن GitHub</a>
+  <a href="published.json">فهرست منتشرشده‌ها</a>
+</footer>
+</div>
+<script>window.TAKEY_CONFIG = {
+  apiBase: "https://takey-auth.takey-auth.workers.dev",
+  repo: "Iran-ian/TaKey",
+  owner: "Iran-ian",
+  maxComment: 500,
+  callbackUrl: "https://iran-ian.github.io/TaKey/auth/callback.html",
+  homeUrl: "https://iran-ian.github.io/TaKey/"
+};</script>
+<script src="../assets/github-auth.js"></script>
+<script src="../assets/contribute.js"></script>
+</body>
+</html>

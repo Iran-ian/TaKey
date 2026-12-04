@@ -53,6 +53,22 @@ npx wrangler secret put GITHUB_CLIENT_SECRET
 | GET | `/api/comments/{number}` | پاسخ‌های یک دیدگاه |
 | POST | `/api/comments/{number}/replies` | پاسخ به دیدگاه دیگران |
 | GET | `/api/repo` | تعداد ستاره‌ها برای شمارندهٔ عمومی |
+| GET | `/api/proposals` | فهرست پیشنهادهای باز (Issueهای «[مشارکت]») |
+| GET | `/api/proposals/{number}` | متن کامل یک پیشنهاد |
+| POST | `/api/proposals` | ثبت پیشنهاد جدید (نیازمند ورود، حداکثر ۲۰٬۰۰۰ نویسه) |
+| POST | `/api/proposals/{number}/review` | تأیید یا رد پیشنهاد — فقط مالک (`GITHUB_OWNER_LOGIN`) |
+
+## مشارکت مردمی
+
+سایت بخش `contribute/` دارد: هر کاربر GitHub یک صفحه، یک محتوای تحلیلی یا یک «پیشنهاد ویرایش» ثبت می‌کند. پیشنهاد به‌صورت Issue با عنوان `[مشارکت] <kind> · <slug>` در مخزن ساخته می‌شود و در نشانی `contribute/#/u/<login>/<slug>` پیش‌نمایش دارد.
+
+- فقط مالک سایت می‌تواند پیشنهاد را تأیید کند؛ Worker با توکن کاربر بررسی می‌کند که login او `GITHUB_OWNER_LOGIN` (پیش‌فرض `Iran-ian`) باشد.
+- تأیید یعنی افزودن برچسب `approved`؛ بعد از آن workflow `.github/workflows/apply-contribution.yml` صفحه را از Issue می‌سازد، `contribute/published.json` را به‌روز می‌کند و Issue را می‌بندد.
+- «پیشنهاد ویرایش» به‌صورت `contribute/edits/<slug>.md` ذخیره می‌شود و به‌صورت دستی در صفحهٔ اصلی اعمال می‌شود.
+- متن پیشنهادها با Markdown خوانده می‌شود و HTML آن‌ها همیشه escape می‌شود؛ هیچ HTML خامی اجرا نمی‌شود.
+- برای برچسب‌زدن و بستن Issue، Worker به Secret موجود `TAKEY_BOT_TOKEN` نیاز دارد.
+- برچسب `approved` باید با توکن کاربر (PAT) زده شود تا رویداد `issues.labeled` روی GitHub Actions اجرا شود؛ رویدادهایی که با `GITHUB_TOKEN` ساخته شوند workflow دیگری را اجرا نمی‌کنند.
+- نام مالک را با `GITHUB_OWNER_LOGIN` می‌توان تغییر داد؛ پیش‌فرض همان `GITHUB_REPO_OWNER` است.
 
 ## امنیت
 

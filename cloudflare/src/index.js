@@ -15,6 +15,24 @@ const COMMENT_TITLE = "[دیدگاه سایت] نظر بازدیدکننده";
 const MAX_COMMENT_LENGTH = 500;
 const USER_AGENT = "takey-auth-worker";
 
+/* --------------------------------------------------------------- proposals */
+
+const PROPOSAL_PREFIX = "[مشارکت]";
+const PROPOSAL_LABEL = "approved";
+const PROPOSAL_META_START = "<!-- takey-proposal";
+const PROPOSAL_META_END = "takey-proposal -->";
+const PROPOSAL_BODY_START = "<!-- takey-content:start -->";
+const PROPOSAL_BODY_END = "<!-- takey-content:end -->";
+const PROPOSAL_KINDS = {
+  page: "صفحهٔ جدید",
+  content: "محتوای تحلیلی",
+  edit: "پیشنهاد ویرایش",
+};
+const PROPOSAL_TITLE_MAX = 90;
+const PROPOSAL_SUMMARY_MAX = 220;
+const PROPOSAL_CONTENT_MAX = 20000;
+const PROPOSAL_SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{1,40}$/;
+
 /* ------------------------------------------------------------------ config */
 
 function config(env) {
@@ -29,6 +47,8 @@ function config(env) {
       .map((value) => value.trim())
       .filter(Boolean),
     botToken: env.TAKEY_BOT_TOKEN || "",
+    // The GitHub account that may approve community contributions.
+    ownerLogin: env.GITHUB_OWNER_LOGIN || env.GITHUB_REPO_OWNER || "Iran-ian",
     // A classic OAuth App has no installation step: its user tokens can star
     // and comment on public repositories themselves.
     oauthClientId: env.OAUTH_CLIENT_ID || "",
@@ -287,6 +307,281 @@ async function listComments(cfg) {
       .filter((issue) => !issue.pull_request && issue.title === COMMENT_TITLE)
       .map(publicIssue),
   };
+}
+
+/* ------------------------------------------------------------- proposals */
+
+function proposalTitle(kind, slug) {
+  return PROPOSAL_PREFIX + " " + kind + " · " + slug;
+}
+
+function proposalIssueBody(proposal) {
+  return [
+    PROPOSAL_META_START,
+    JSON.stringify({
+      v: 1,
+      kind: proposal.kind,
+      slug: proposal.slug,
+      title: proposal.title,
+      summary: proposal.summary,
+      author: proposal.author,
+      created: new Date().toISOString(),
+    }),
+    PROPOSAL_META_END,
+    "",
+    "### " + PROPOSAL_KINDS[proposal.kind],
+    "",
+    "**" + proposal.title + "**",
+    "",
+    proposal.summary,
+    "",
+    "نویسنده: @" +
+      proposal.author +
+      " · پیش‌نمایش: `contribute/#/u/" +
+      proposal.author +
+      "/" +
+      proposal.slug +
+      "`",
+    "",
+    PROPOSAL_BODY_START,
+    proposal.content,
+    PROPOSAL_BODY_END,
+    "",
+    "_این پیشنهاد با تأیید مالک سایت روی سایت اصلی اعمال می‌شود._",
+  ].join("\n");
+}
+
+/**
+ * Read the proposal metadata back out of an issue body. Anything that does not
+ * follow the format (a normal comment, an unrelated issue) is ignored.
+ */
+function parseProposal(issue) {
+  if (!issue || typeof issue.title !== "string") return null;
+  if (!issue.title.startsWith(PROPOSAL_PREFIX)) return null;
+  const raw = issue.body || "";
+  const start = raw.indexOf(PROPOSAL_META_START);
+  const end = raw.indexOf(PROPOSAL_META_END);
+  if (start < 0 || end <= start) return null;
+  let meta = null;
+  try {
+    meta = JSON.parse(raw.slice(start + PROPOSAL_META_START.length, end).trim());
+  } catch (error) {
+    return null;
+  }
+  if (!meta || !PROPOSAL_KINDS[meta.kind]) return null;
+  if (!PROPOSAL_SLUG_PATTERN.test(String(meta.slug || ""))) return null;
+  const from = raw.indexOf(PROPOSAL_BODY_START);
+  const to = raw.indexOf(PROPOSAL_BODY_END);
+  const content =
+    from >= 0 && to > from
+      ? raw.slice(from + PROPOSAL_BODY_START.length, to).replace(/^\n+|\n+$/g, "")
+      : "";
+  const author =
+    issue.user && issue.user.login ? issue.user.login : String(meta.author || "");
+  return {
+    number: issue.number,
+    kind: meta.kind,
+    kind_label: PROPOSAL_KINDS[meta.kind],
+    slug: String(meta.slug),
+    title: String(meta.title || ""),
+    summary: String(meta.summary || ""),
+    author,
+    content,
+    state: issue.state,
+    created_at: issue.created_at,
+    html_url: issue.html_url,
+    labels: (issue.labels || []).map((label) =>
+      typeof label === "string" ? label : label.name
+    ),
+  };
+}
+
+function publicProposal(proposal) {
+  const copy = { ...proposal };
+  delete copy.content;
+  return copy;
+}
+
+function cleanProposalBody(body) {
+  if (!body) return { error: "invalid_json" };
+  const kind = String(body.kind || "");
+  if (!PROPOSAL_KINDS[kind]) return { error: "invalid_kind" };
+  const slug = String(body.slug || "").trim().toLowerCase();
+  if (!PROPOSAL_SLUG_PATTERN.test(slug)) return { error: "invalid_slug" };
+  const title = String(body.title || "")
+    .trim()
+    .replace(/\s+/g, " ");
+  if (title.length < 6 || title.length > PROPOSAL_TITLE_MAX) {
+    return { error: "invalid_title" };
+  }
+  const summary = String(body.summary || "")
+    .trim()
+    .replace(/\s+/g, " ");
+  if (!summary || summary.length > PROPOSAL_SUMMARY_MAX) {
+    return { error: "invalid_summary" };
+  }
+  const content = String(body.content || "")
+    .replace(/\r\n/g, "\n")
+    .trim();
+  if (content.length < 120) return { error: "content_too_short" };
+  if (content.length > PROPOSAL_CONTENT_MAX) return { error: "content_too_long" };
+  return { kind, slug, title, summary, content };
+}
+
+async function listProposals(cfg) {
+  const url =
+    GITHUB_API +
+    repoPath(cfg) +
+    "/issues?state=open&sort=created&direction=desc&per_page=100";
+  const response = await github(url, cfg.botToken || "");
+  if (!response.ok) return { error: true, status: response.status };
+  let issues = [];
+  try {
+    issues = await response.json();
+  } catch (error) {
+    return { error: true, status: 502 };
+  }
+  if (!Array.isArray(issues)) return { error: true, status: 502 };
+  return {
+    proposals: issues
+      .filter((issue) => !issue.pull_request)
+      .map(parseProposal)
+      .filter(Boolean)
+      .map(publicProposal),
+  };
+}
+
+async function handleProposalList(cfg) {
+  const result = await listProposals(cfg);
+  return result.error
+    ? fail("github_error", 502)
+    : json({ proposals: result.proposals });
+}
+
+async function handleProposalGet(request, cfg, number) {
+  if (!ISSUE_NUMBER_PATTERN.test(number)) return fail("invalid_issue_number", 400);
+  const token = cfg.botToken || bearerToken(request) || "";
+  const { response, data } = await githubJson(
+    repoPath(cfg) + "/issues/" + number,
+    token
+  );
+  if (response.status === 404) return fail("issue_not_found", 404);
+  if (!response.ok || !data) return fail("github_error", 502);
+  const proposal = parseProposal(data);
+  if (!proposal) return fail("not_a_proposal", 404);
+  return json({ proposal });
+}
+
+async function handleProposalCreate(request, cfg) {
+  const token = bearerToken(request);
+  if (!token) return fail("unauthorized", 401);
+  if (!rateLimit(clientKey(request, "proposal"), 5, 600_000)) {
+    return fail("too_many_requests", 429);
+  }
+  const body = await readJson(request);
+  if (!body) return fail("invalid_json", 400);
+  const proposal = cleanProposalBody(body);
+  if (proposal.error) return fail(proposal.error, 400);
+
+  // The author always comes from the token, never from the request body.
+  const me = await githubJson("/user", token);
+  if (me.response.status === 401) return fail("unauthorized", 401);
+  if (!me.response.ok || !me.data || !me.data.login) return fail("github_error", 502);
+  proposal.author = me.data.login;
+
+  const { response, data } = await githubJson(repoPath(cfg) + "/issues", token, {
+    method: "POST",
+    body: JSON.stringify({
+      title: proposalTitle(proposal.kind, proposal.slug),
+      body: proposalIssueBody(proposal),
+    }),
+  });
+  if (response.status === 401 || response.status === 403) {
+    return githubDenied(response, data, "proposal");
+  }
+  if (response.status === 404) return fail("repository_not_found", 404);
+  if (response.status === 410) return fail("issues_disabled", 410);
+  if (response.status === 422) return fail("validation_failed", 422);
+  if (!response.ok || !data) return fail("github_error", 502);
+  const created = parseProposal(data);
+  if (!created) return fail("github_error", 502);
+  return json({ proposal: publicProposal(created) }, 201);
+}
+
+async function ensureProposalLabel(cfg) {
+  if (!cfg.botToken) return false;
+  const path = repoPath(cfg) + "/labels/" + encodeURIComponent(PROPOSAL_LABEL);
+  const existing = await github(path, cfg.botToken);
+  if (existing.ok) return true;
+  const created = await githubJson(repoPath(cfg) + "/labels", cfg.botToken, {
+    method: "POST",
+    body: JSON.stringify({
+      name: PROPOSAL_LABEL,
+      color: "dfff55",
+      description: "Community contribution approved by the site owner",
+    }),
+  });
+  return created.response.ok || created.response.status === 422;
+}
+
+async function handleProposalReview(request, cfg, number) {
+  if (!ISSUE_NUMBER_PATTERN.test(number)) return fail("invalid_issue_number", 400);
+  const token = bearerToken(request);
+  if (!token) return fail("unauthorized", 401);
+  if (!rateLimit(clientKey(request, "review"), 30, 60_000)) {
+    return fail("too_many_requests", 429);
+  }
+
+  // Only the site owner may approve: the Worker checks the token's own login,
+  // so a hidden button in the page is never the gate.
+  const me = await githubJson("/user", token);
+  if (me.response.status === 401) return fail("unauthorized", 401);
+  if (!me.response.ok || !me.data || !me.data.login) return fail("github_error", 502);
+  if (String(me.data.login).toLowerCase() !== cfg.ownerLogin.toLowerCase()) {
+    return fail("owner_only", 403);
+  }
+  if (!cfg.botToken) return fail("server_not_configured", 503);
+
+  const body = await readJson(request);
+  if (!body) return fail("invalid_json", 400);
+  const decision = String(body.decision || "");
+  if (decision !== "approve" && decision !== "reject") {
+    return fail("invalid_decision", 400);
+  }
+
+  const issue = await githubJson(
+    repoPath(cfg) + "/issues/" + number,
+    cfg.botToken
+  );
+  if (issue.response.status === 404) return fail("issue_not_found", 404);
+  if (!issue.response.ok || !issue.data) return fail("github_error", 502);
+  const proposal = parseProposal(issue.data);
+  if (!proposal) return fail("not_a_proposal", 404);
+
+  const labelsPath = repoPath(cfg) + "/issues/" + number + "/labels";
+
+  if (decision === "approve") {
+    if (proposal.labels.includes(PROPOSAL_LABEL)) {
+      return json({ ok: true, decision, already: true });
+    }
+    if (!(await ensureProposalLabel(cfg))) return fail("github_error", 502);
+    const labeled = await githubJson(labelsPath, cfg.botToken, {
+      method: "POST",
+      body: JSON.stringify({ labels: [PROPOSAL_LABEL] }),
+    });
+    if (!labeled.response.ok) return fail("github_error", 502);
+    return json({ ok: true, decision, published: false });
+  }
+
+  // Rejecting removes the approval (if any) and closes the issue.
+  await githubJson(labelsPath + "/" + PROPOSAL_LABEL, cfg.botToken, {
+    method: "DELETE",
+  });
+  const closed = await githubJson(repoPath(cfg) + "/issues/" + number, cfg.botToken, {
+    method: "PATCH",
+    body: JSON.stringify({ state: "closed", state_reason: "not_planned" }),
+  });
+  return json({ ok: closed.response.ok, decision });
 }
 
 /* -------------------------------------------------------------- handlers */
@@ -603,6 +898,8 @@ export default {
           callback_url: cfg.callbackUrl,
           comment_title: COMMENT_TITLE,
           max_comment_length: MAX_COMMENT_LENGTH,
+          owner: cfg.ownerLogin,
+          proposal_kinds: PROPOSAL_KINDS,
         });
       } else if (path === "/oauth/exchange" && method === "POST") {
         response = await handleExchange(request, env, cfg);
@@ -641,6 +938,14 @@ export default {
         response = await handleThreadGet(request, cfg, path.split("/").pop());
       } else if (/^\/api\/comments\/[^/]+\/replies$/.test(path) && method === "POST") {
         response = await handleReplyCreate(request, cfg, path.split("/")[3]);
+      } else if (path === "/api/proposals" && method === "GET") {
+        response = await handleProposalList(cfg);
+      } else if (path === "/api/proposals" && method === "POST") {
+        response = await handleProposalCreate(request, cfg);
+      } else if (/^\/api\/proposals\/[^/]+$/.test(path) && method === "GET") {
+        response = await handleProposalGet(request, cfg, path.split("/").pop());
+      } else if (/^\/api\/proposals\/[^/]+\/review$/.test(path) && method === "POST") {
+        response = await handleProposalReview(request, cfg, path.split("/")[3]);
       } else {
         response = fail("not_found", 404);
       }

@@ -346,6 +346,16 @@
     return user;
   }
 
+  // Public call: no session needed (the proposals list is public).
+  function request(path, options) {
+    return rawRequest(path, options);
+  }
+
+  // Authenticated call: "Contributions" need the signed-in token.
+  function api(path, options) {
+    return authorized(path, options);
+  }
+
   /* ------------------------------------------------------------- actions */
 
   async function starStatus() {
@@ -451,6 +461,11 @@
         " دسترسی Account permissions → Starring را روی Read and write بگذارید، اپ را روی حساب Iran-ian نصب کنید و یک بار خارج و دوباره وارد شوید."
       );
     }
+    if (detail.action === "proposal") {
+      return (
+        "برای ثبت پیشنهاد، دسترسی Issues (Read and write) روی مخزن TaKey لازم است؛ در github.com/settings/applications دسترسی اپ را ببینید و یک بار خارج و دوباره وارد شوید."
+      );
+    }
     if (detail.action === "comment" || detail.action === "reply") {
       return (
         "برای ثبت دیدگاه، اپ " +
@@ -473,6 +488,17 @@
     }
     const table = {
       not_configured: "اتصال به سرور تأیید هویت هنوز تنظیم نشده است.",
+      invalid_kind: "نوع پیشنهاد معتبر نیست.",
+      invalid_slug:
+        "مسیر پیشنهادی باید ۲ تا ۴۱ نویسهٔ حروف کوچک لاتین و خط تیره باشد.",
+      invalid_title: "عنوان باید بین ۶ تا ۹۰ نویسه باشد.",
+      invalid_summary: "خلاصه باید نوشته شود و حداکثر ۲۲۰ نویسه باشد.",
+      content_too_short: "متن پیشنهاد باید دست‌کم ۱۲۰ نویسه باشد.",
+      content_too_long: "متن پیشنهاد بیشتر از ۲۰٬۰۰۰ نویسه است.",
+      owner_only: "فقط مالک سایت می‌تواند پیشنهادها را تأیید یا رد کند.",
+      invalid_decision: "تصمیم بررسی معتبر نیست.",
+      issue_not_found: "این پیشنهاد پیدا نشد.",
+      not_a_proposal: "این مورد یک پیشنهاد مشارکت نیست.",
       unauthorized: "برای این کار باید با حساب GitHub وارد شوید.",
       network_error: "ارتباط با سرور برقرار نشد. کمی بعد دوباره تلاش کنید.",
       login_cancelled: "ورود به GitHub لغو شد.",
@@ -500,6 +526,8 @@
     logout,
     session,
     me,
+    request,
+    api,
     ensureSession,
     starStatus,
     setStar,
