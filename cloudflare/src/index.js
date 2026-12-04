@@ -433,7 +433,20 @@ async function listProposals(cfg) {
     GITHUB_API +
     repoPath(cfg) +
     "/issues?state=open&sort=created&direction=desc&per_page=100";
-  const response = await github(url, cfg.botToken || "");
+  // A short edge cache keeps the public involvement list cheap, and an
+  // anonymous read here would otherwise spend the shared Worker IP budget.
+  const headers = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": USER_AGENT,
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+  if (cfg.botToken) headers.Authorization = "token " + cfg.botToken;
+  let response;
+  try {
+    response = await fetch(url, { headers, cf: { cacheTtl: 30 } });
+  } catch (error) {
+    return { error: true, status: 0 };
+  }
   if (!response.ok) return { error: true, status: response.status };
   let issues = [];
   try {
