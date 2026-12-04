@@ -521,12 +521,12 @@ async function handleProposalCreate(request, cfg) {
   return json({ proposal: publicProposal(created) }, 201);
 }
 
-async function ensureProposalLabel(cfg) {
-  if (!cfg.botToken) return false;
+async function ensureProposalLabel(cfg, token) {
+  if (!token) return false;
   const path = repoPath(cfg) + "/labels/" + encodeURIComponent(PROPOSAL_LABEL);
-  const existing = await github(path, cfg.botToken);
+  const existing = await github(path, token);
   if (existing.ok) return true;
-  const created = await githubJson(repoPath(cfg) + "/labels", cfg.botToken, {
+  const created = await githubJson(repoPath(cfg) + "/labels", token, {
     method: "POST",
     body: JSON.stringify({
       name: PROPOSAL_LABEL,
@@ -553,7 +553,9 @@ async function handleProposalReview(request, cfg, number) {
   if (String(me.data.login).toLowerCase() !== cfg.ownerLogin.toLowerCase()) {
     return fail("owner_only", 403);
   }
-  if (!cfg.botToken) return fail("server_not_configured", 503);
+  // The owner's own token is enough to label and close: the bot token is only
+  // a fallback for the cases where the app installation cannot do it.
+  const writer = token || cfg.botToken;
 
   const body = await readJson(request);
   if (!body) return fail("invalid_json", 400);
@@ -562,10 +564,7 @@ async function handleProposalReview(request, cfg, number) {
     return fail("invalid_decision", 400);
   }
 
-  const issue = await githubJson(
-    repoPath(cfg) + "/issues/" + number,
-    cfg.botToken
-  );
+  const issue = await githubJson(repoPath(cfg) + "/issues/" + number, writer);
   if (issue.response.status === 404) return fail("issue_not_found", 404);
   if (!issue.response.ok || !issue.data) return fail("github_error", 502);
   const proposal = parseProposal(issue.data);
@@ -577,8 +576,8 @@ async function handleProposalReview(request, cfg, number) {
     if (proposal.labels.includes(PROPOSAL_LABEL)) {
       return json({ ok: true, decision, already: true });
     }
-    if (!(await ensureProposalLabel(cfg))) return fail("github_error", 502);
-    const labeled = await githubJson(labelsPath, cfg.botToken, {
+    if (!(await ensureProposalLabel(cfg, writer))) return fail("github_error", 502);
+    const labeled = await githubJson(labelsPath, writer, {
       method: "POST",
       body: JSON.stringify({ labels: [PROPOSAL_LABEL] }),
     });
@@ -587,10 +586,10 @@ async function handleProposalReview(request, cfg, number) {
   }
 
   // Rejecting removes the approval (if any) and closes the issue.
-  await githubJson(labelsPath + "/" + PROPOSAL_LABEL, cfg.botToken, {
+  await githubJson(labelsPath + "/" + PROPOSAL_LABEL, writer, {
     method: "DELETE",
   });
-  const closed = await githubJson(repoPath(cfg) + "/issues/" + number, cfg.botToken, {
+  const closed = await githubJson(repoPath(cfg) + "/issues/" + number, writer, {
     method: "PATCH",
     body: JSON.stringify({ state: "closed", state_reason: "not_planned" }),
   });

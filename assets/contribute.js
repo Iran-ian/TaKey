@@ -402,10 +402,10 @@
       );
       await loadProposals();
     } catch (error) {
-      if (error && error.code === "server_not_configured") {
+      if (error && (error.code === "server_not_configured" || error.code === "forbidden")) {
         setStatus(
           note,
-          "دکمهٔ تأیید به توکن سرور دسترسی ندارد. در همان Issue برچسب approved را دستی بزنید؛ انتشار خودکار همان لحظه شروع می‌شود.",
+          "ثبت تأیید از این دکمه ممکن نشد. در همان Issue (لینک Issue #) برچسب approved را دستی بزنید؛ انتشار خودکار همان لحظه شروع می‌شود.",
           "error"
         );
       } else {

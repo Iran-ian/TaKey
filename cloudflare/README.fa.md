@@ -66,7 +66,7 @@ npx wrangler secret put GITHUB_CLIENT_SECRET
 - تأیید یعنی افزودن برچسب `approved`؛ بعد از آن workflow `.github/workflows/apply-contribution.yml` صفحه را از Issue می‌سازد، `contribute/published.json` را به‌روز می‌کند و Issue را می‌بندد.
 - «پیشنهاد ویرایش» به‌صورت `contribute/edits/<slug>.md` ذخیره می‌شود و به‌صورت دستی در صفحهٔ اصلی اعمال می‌شود.
 - متن پیشنهادها با Markdown خوانده می‌شود و HTML آن‌ها همیشه escape می‌شود؛ هیچ HTML خامی اجرا نمی‌شود.
-- برای برچسب‌زدن و بستن Issue، Worker به Secret موجود `TAKEY_BOT_TOKEN` نیاز دارد.
+- تأیید با توکن خود مالک انجام می‌شود (برچسب `approved` و بستن Issue)؛ `TAKEY_BOT_TOKEN` فقط جایگزین است و برای دیدگاه بدون ورود هم استفاده می‌شود.
 - برچسب `approved` باید با توکن کاربر (PAT) زده شود تا رویداد `issues.labeled` روی GitHub Actions اجرا شود؛ رویدادهایی که با `GITHUB_TOKEN` ساخته شوند workflow دیگری را اجرا نمی‌کنند.
 - نام مالک را با `GITHUB_OWNER_LOGIN` می‌توان تغییر داد؛ پیش‌فرض همان `GITHUB_REPO_OWNER` است.
 
