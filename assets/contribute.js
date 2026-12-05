@@ -201,7 +201,7 @@
   /* ---------------------------------------------------------------- auth */
 
   function loginButton(label) {
-    const button = h("button", { type: "button", class: "btn small", text: label || "ورود با GitHub" });
+    const button = h("button", { type: "button", class: "btn small", text: label || "ورود" });
     button.addEventListener("click", () => auth.login(location.href));
     return button;
   }
@@ -249,7 +249,7 @@
   function updateGate() {
     const gate = el("form-gate");
     if (!gate) return;
-    gate.textContent = auth.session() ? "" : "برای ثبت پیشنهاد، از دکمهٔ بالا با GitHub وارد شوید.";
+    gate.textContent = auth.session() ? "" : "برای ثبت پیشنهاد، از دکمهٔ ورود بالا استفاده کنید.";
   }
 
   /* ----------------------------------------------------------- published */
@@ -298,11 +298,7 @@
       if (item.summary) card.append(h("p", { text: item.summary }));
       const meta = h("div", { class: "cardmeta" });
       meta.append(h("span", { text: "نویسنده:" }));
-      if (item.repo_url || item.github_url) {
-        meta.append(h("a", { href: item.author_url || "https://github.com/" + item.author, text: "@" + item.author, target: "_blank" }));
-      } else {
-        meta.append(h("span", { text: "@" + item.author }));
-      }
+      meta.append(h("span", { text: "@" + item.author }));
       if (item.applied_at) meta.append(h("span", { text: "· " + dateLabel(item.applied_at) }));
       card.append(meta);
       list.append(card);
@@ -357,9 +353,9 @@
     card.append(h("h3", null, h("a", { href: proposalLink(item), text: item.title })));
     if (item.summary) card.append(h("p", { text: item.summary }));
     const meta = h("div", { class: "cardmeta" });
-    meta.append(h("a", { href: "https://github.com/" + item.author, text: "@" + item.author, target: "_blank" }));
+    meta.append(h("span", { text: "@" + item.author }));
     if (item.created_at) meta.append(h("span", { text: "· " + dateLabel(item.created_at) }));
-    if (item.html_url) meta.append(h("a", { href: item.html_url, target: "_blank", text: "Issue #" + item.number }));
+    if (item.number) meta.append(h("span", { text: "· پیشنهاد #" + item.number }));
     card.append(meta);
     if (!approved) {
       const actions = reviewButtons(item);
@@ -405,7 +401,7 @@
       if (error && (error.code === "server_not_configured" || error.code === "forbidden")) {
         setStatus(
           note,
-          "ثبت تأیید از این دکمه ممکن نشد. در همان Issue (لینک Issue #) برچسب approved را دستی بزنید؛ انتشار خودکار همان لحظه شروع می‌شود.",
+          "ثبت تأیید از این دکمه ممکن نشد؛ کمی بعد دوباره تلاش کنید.",
           "error"
         );
       } else {
@@ -423,8 +419,8 @@
     const slug = (el("slug").value || "my-page").trim();
     const title = el("title").value.trim() || "[عنوان پیشنهادی]";
     return [
-      "تو در مخزن GitHub «TaaKeey/TaaKeey.github.io» به عنوان مشارکت‌کننده کار می‌کنی.",
-      "سایت ثابت است (GitHub Pages) و بک‌اندش یک Worker با نام takey-auth است.",
+      "تو داوطلب نوشتن یک پیشنهاد برای سایت «تا کی؟» هستی؛ مخاطب تو خوانندهٔ فارسی‌زبان است.",
+      "سایت یک صفحهٔ ثابت و فارسی است؛ همه‌چیز باید ساده و روشن و بدون اصطلاح فنی باشد.",
       "",
       "هدف من: " + (KIND_LABELS[kind] || "پیشنهاد") + " با مسیر «" + slug + "» و عنوان «" + title + "».",
       "",
@@ -448,7 +444,7 @@
     const text = copilotPrompt();
     try {
       await navigator.clipboard.writeText(text);
-      if (status) status.textContent = "پرامپت کپی شد؛ آن را در GitHub Copilot بچسبان و نتیجه را در «متن پیشنهادی» بیاور.";
+      if (status) status.textContent = "متن کپی شد؛ آن را به دستیار هوش مصنوعی خودت بده و خروجی را در «متن پیشنهادی» بیاور.";
     } catch (error) {
       const area = el("prompt-text");
       if (area) {
@@ -504,7 +500,7 @@
     const content = el("content").value.trim();
 
     if (!auth.session()) {
-      setStatus(status, "برای ثبت پیشنهاد اول با GitHub وارد شوید.", "error");
+      setStatus(status, "برای ثبت پیشنهاد اول وارد شوید.", "error");
       auth.login(location.href);
       return;
     }
@@ -541,15 +537,12 @@
     if (button) button.disabled = true;
     const payload = { kind, slug, title, summary, content };
     try {
-      // When the Worker has no token of its own it cannot write to the
-      // repository on the contributor's behalf, so the proposal goes through
-      // GitHub's own issue form: no installation, no extra permission.
       const info = await auth.siteConfig().catch(() => null);
       if (!info || info.proposal_submit !== "in_page") {
-        await submitViaGitHub(payload, status);
+        setStatus(status, "ثبت پیشنهاد در سایت هنوز فعال نشده است؛ کمی بعد دوباره تلاش کنید.", "error");
         return;
       }
-      setStatus(status, "در حال ثبت پیشنهاد در GitHub…");
+      setStatus(status, "در حال ثبت پیشنهاد…");
       const data = await auth.api("/api/proposals", {
         method: "POST",
         body: payload,
@@ -571,34 +564,13 @@
     } catch (error) {
       const code = error && error.code;
       if (code === "forbidden" || code === "server_not_configured") {
-        await submitViaGitHub(payload, status);
+        setStatus(status, "ثبت پیشنهاد حالا ممکن نشد؛ کمی بعد دوباره تلاش کنید.", "error");
       } else {
         setStatus(status, auth.messageFor(error), "error");
       }
     } finally {
       busy = false;
       if (button) button.disabled = false;
-    }
-  }
-
-  async function submitViaGitHub(payload, status) {
-    setStatus(status, "در حال آماده‌کردن فرم پیشنهاد در GitHub…");
-    try {
-      const data = await auth.proposalForm(payload);
-      window.open(data.url, "_blank", "noopener");
-      const name = data.author || (me && me.login) || "";
-      setStatus(
-        status,
-        "پیشنهاد در تب جدید GitHub باز شد؛ دکمهٔ «Submit new issue» را بزن و بعد به این صفحه برگرد. پیشنهاد در «در انتظار بررسی» با نام کاربری @" +
-          name +
-          " دیده می‌شود.",
-        "ok"
-      );
-      el("proposal-form").reset();
-      updateContentCounter();
-      await loadProposals();
-    } catch (error) {
-      setStatus(status, auth.messageFor(error), "error");
     }
   }
 
@@ -685,17 +657,10 @@
     const meta = h("p", { class: "meta" });
     meta.append("نویسنده: ");
     meta.append(
-      h("a", {
-        href: "https://github.com/" + proposal.author,
-        target: "_blank",
-        text: "@" + proposal.author,
-      })
+      h("span", { text: "@" + proposal.author })
     );
     if (proposal.created_at) meta.append(" · " + dateLabel(proposal.created_at));
-    if (proposal.html_url) {
-      meta.append(" · ");
-      meta.append(h("a", { href: proposal.html_url, target: "_blank", text: "Issue #" + proposal.number }));
-    }
+    if (proposal.number) meta.append(" · پیشنهاد #" + proposal.number);
     meta.append(" · مسیر: ");
     meta.append(h("code", { text: proposal.slug }));
     body.append(meta);

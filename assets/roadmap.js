@@ -1,10 +1,10 @@
 /**
  * TaKey — رودمپ (roadmap checklist).
  *
- * Every item is one GitHub issue: anyone can open the thread and write, the
- * site owner approves, rejects or marks it done from the page itself, and the
- * decision is stored as labels on that issue. Nothing here writes to the
- * repository directly; a later implementation reads the approved issues.
+ * Every item is one discussion thread on the page itself: anyone can open the
+ * thread and write, and the site owner approves, rejects or marks it done from
+ * the page. Nothing here writes to the site files directly; a later
+ * implementation reads the approved items.
  */
 (() => {
   const config = Object.assign(
@@ -58,14 +58,9 @@
       "نشان تا کی؟، هدر چسبان، ناوبری رسپانسیو و نسخهٔ موبایل هدر برای خوانایی روی گوشی.",
     ],
     [
-      "star-support",
-      "حمایت با ستاره",
-      "ستارهٔ واقعی روی همین مخزن با حساب GitHub؛ بعد از ستاره‌دادن کل بلوک ستاره پنهان می‌شود (کامیت aac09f2).",
-    ],
-    [
       "comments",
       "دیدگاه‌ها",
-      "دیدگاه روی Issueهای مخزن ثبت می‌شود؛ بدون ورود با حساب سایت و با ورود به نام و آواتار خودِ کاربر.",
+      "دیدگاه روی سایت ثبت می‌شود؛ بدون ورود با نام سایت و با ورود به نام خودِ کاربر.",
     ],
     [
       "replies",
@@ -75,22 +70,17 @@
     [
       "auth-one-step",
       "ورود یک‌مرحله‌ای",
-      "یک بار ورود با GitHub (OAuth) بدون نصب اپ روی حساب مشارکت‌کننده؛ نگه‌داشتن و تمدید توکن فقط در مرورگر خود کاربر.",
+      "یک بار ورود به حساب سایت، بدون ثبت‌نام جدا؛ نگه‌داشتن و تمدید نشست فقط در مرورگر خود کاربر.",
     ],
     [
       "contribute",
       "مشارکت مردمی",
-      "پیشنهاد صفحه، محتوای تحلیلی و پیشنهاد ویرایش؛ هر پیشنهاد یک Issue با پیش‌نمایش در contribute/#/u/<login>/<slug> است.",
+      "پیشنهاد صفحه، محتوای تحلیلی و پیشنهاد ویرایش؛ هر پیشنهاد با پیش‌نمایش در contribute/#/u/<login>/<slug> است.",
     ],
     [
       "approve",
       "تأیید پیشنهاد",
       "تأیید یا رد پیشنهاد فقط با حساب مالک سایت؛ پیشنهاد تأییدشده به‌صورت خودکار به صفحهٔ سایت تبدیل و منتشر می‌شود.",
-    ],
-    [
-      "no-install-form",
-      "مسیر بدون نصب",
-      "اگر ثبت داخل صفحه ممکن نباشد، فرم Issue پیش‌پر در GitHub باز می‌شود و کاربر فقط «Submit new issue» را می‌زند؛ نصب اپ لازم نیست.",
     ],
     [
       "policy",
@@ -108,9 +98,19 @@
       "نسخهٔ پیشنهادی (proposal/) و نسخهٔ قبلی سایت (previous/) برای مقایسه و شفافیت تغییرات.",
     ],
     [
+      "articles-page",
+      "فهرست مقالات اعتبارسنجی",
+      "صفحهٔ articles/ با ۱۲ نوع مقالهٔ لازم برای سند کردن ایده (کشف مشتری، اندازهٔ بازار، تاریخ طلا، نمونهٔ زیمبابوه، CBDC و توکنیزاسیون)، خلاصهٔ فارسی و لینک منابع اصلی، با CollectionPage و ItemList در JSON-LD.",
+    ],
+    [
+      "critique-page",
+      "صفحهٔ نقد و پاسخ",
+      "صفحهٔ مستقل critique/ با ۱۵ نقد جدی از نگاه بدبینانه، پاسخ نقطه‌به‌نقطهٔ مدافع، جدول نقد و شرط اجرا، منابع و FAQPage در JSON-LD؛ لینک از صفحهٔ اصلی، نسخهٔ پیشنهادی و سند سیاست‌گذاری.",
+    ],
+    [
       "org-root",
       "ریشهٔ سازمان",
-      "انتقال سایت به ریشهٔ سازمان روی https://taakeey.github.io/ با مخزن TaaKeey/TaaKeey.github.io (کامیت 96c0fe0).",
+      "انتقال سایت به ریشهٔ اصلی روی https://taakeey.github.io/ (کامیت 96c0fe0).",
     ],
   ];
 
@@ -119,22 +119,22 @@
     [
       "oauth-app",
       "فعال‌کردن OAuth App",
-      "ساخت OAuth App کلاسیک و ست‌کردن OAUTH_CLIENT_ID / OAUTH_CLIENT_SECRET روی Worker تا ورود یک‌مرحله‌ای برای همه کامل شود.",
+      "ست‌کردن کلید ورود یکپارچه روی Worker تا ورود یک‌مرحله‌ای برای همه کامل شود.",
     ],
     [
       "callback-url",
       "به‌روزرسانی Callback",
-      "تغییر User authorization callback URL اپ GitHub به https://taakeey.github.io/auth/callback.html تا ورود از دامنهٔ جدید کار کند.",
+      "تنظیم نشانی بازگشت ورود به https://taakeey.github.io/auth/callback.html تا ورود از دامنهٔ جدید کار کند.",
     ],
     [
       "bot-token",
       "ثبت بدون ورود",
-      "ست‌کردن TAKEY_BOT_TOKEN روی Worker تا دیدگاه و پیشنهاد بدون ورود هم داخل صفحه ثبت شود (فعلاً فقط فرم Issue پیش‌پر کار می‌کند).",
+      "ست‌کردن کلید سرور روی Worker تا دیدگاه و پیشنهاد بدون ورود هم داخل صفحه ثبت شود.",
     ],
     [
       "old-redirect",
       "ریدایرکت آدرس قدیمی",
-      "ریدایرکت ۳۰۱ از iran-ian.github.io/TaKey/... به ریشهٔ جدید تا لینک‌های قدیمی و نتیجه‌های جست‌وجو ۴۰۴ نشوند.",
+      "ریدایرکت ۳۰۱ از آدرس قدیمی سایت به ریشهٔ جدید تا لینک‌های قدیمی و نتیجه‌های جست‌وجو ۴۰۴ نشوند.",
     ],
     [
       "search-console",
@@ -144,12 +144,7 @@
     [
       "roadmap-page",
       "همین صفحهٔ رودمپ",
-      "چک‌لیست با کامنت Issueمحور؛ تأیید مالک روی Issue می‌نشیند و پیاده‌سازی بعدی از همان‌جا خوانده می‌شود (همین تغییر).",
-    ],
-    [
-      "star-count",
-      "شمارندهٔ ستاره",
-      "نمایش تعداد ستاره‌ها در فوتر بعد از پنهان‌شدن بلوک ستاره، بدون برگرداندن دکمهٔ ستاره.",
+      "چک‌لیست با بحث درون‌صفحه‌ای؛ تأیید مالک در همان بحث ثبت می‌شود و پیاده‌سازی بعدی از همان‌جا خوانده می‌شود (همین تغییر).",
     ],
     [
       "edit-comment",
@@ -264,15 +259,6 @@
     ].join("\n");
   }
 
-  // The no-write fallback: the same issue, opened in GitHub's own form so the
-  // logged-in visitor submits it with their own session.
-  function issueFormUrl(item) {
-    const url = new URL("https://github.com/" + config.repo + "/issues/new");
-    url.searchParams.set("title", PREFIX + " · " + item.slug);
-    url.searchParams.set("body", issueBody(item, session && session.user ? session.user.login : ""));
-    return url.toString();
-  }
-
   /* ------------------------------------------------------------ threads */
 
   async function loadState() {
@@ -303,15 +289,10 @@
     return comments.map((comment) =>
       h("div", { class: "rm-comment" }, [
         h("div", { class: "rm-comment-meta" }, [
-          h("a", {
-            href: comment.user ? comment.user.html_url : "#",
-            target: "_blank",
-            text: comment.user ? "@" + comment.user.login : "مهمان",
-          }),
+          h("span", { text: comment.user ? "@" + comment.user.login : "مهمان" }),
           h("span", { text: new Date(comment.created_at).toLocaleDateString("fa-IR") }),
         ]),
         h("p", { class: "rm-comment-body", text: comment.body || "" }),
-        h("a", { class: "rm-open", href: comment.html_url, target: "_blank", text: "در GitHub" }),
       ])
     );
   }
@@ -364,8 +345,8 @@
     if (!session) {
       parts.push(
         h("p", { class: "rm-hint" }, [
-          h("button", { class: "btn small", type: "button", text: "ورود با GitHub", onclick: signIn }),
-          h("span", { text: " برای نوشتن، با حساب GitHub وارد شو؛ نیازی به نصب اپ نیست." }),
+          h("button", { class: "btn small", type: "button", text: "ورود", onclick: signIn }),
+          h("span", { text: " برای نوشتن، وارد حساب سایت شو؛ نیازی به ثبت‌نام جدا نیست." }),
         ])
       );
     }
@@ -374,7 +355,7 @@
         h("p", {
           class: "rm-hint",
           text:
-            "این مورد هنوز بحث ندارد. «شروع بحث» یک Issue در مخزن می‌سازد؛ اگر ثبت داخل صفحه ممکن نبود، فرم آمادهٔ GitHub باز می‌شود.",
+            "این مورد هنوز بحث ندارد. «شروع بحث» یک گفت‌وگو در همین صفحه می‌سازد.",
         })
       );
       parts.push(
@@ -384,7 +365,7 @@
     }
     parts.push(h("p", { class: "rm-hint" }, [
       h("span", { text: "بحث در " }),
-      h("a", { href: issue.html_url, target: "_blank", text: "Issue #" + issue.number }),
+      h("span", { text: "بحث #" + issue.number }),
       h("span", { text: " · وضعیت: " + STATE_LABELS[issue.state] }),
     ]));
     parts.push(...commentNodes(item));
@@ -410,14 +391,12 @@
       await loadThread(item.slug);
       render();
     } catch (error) {
-      // The signed-in token may not be allowed to write; GitHub's own form
-      // still records the issue on behalf of the same account.
-      if (error && (error.status === 403 || error.status === 401)) {
-        window.open(issueFormUrl(item), "_blank", "noopener");
-        setState("فرم ساخت Issue در GitHub باز شد؛ همان‌جا «Submit new issue» را بزن، بعد صفحه را دوباره بارگذاری کن.", false);
-      } else {
-        setState(auth.messageFor(error), true);
-      }
+      setState(
+        error && error.status === 401
+          ? "برای ساخت بحث وارد حساب سایت شوید."
+          : auth.messageFor(error),
+        true
+      );
       if (box) box.replaceChildren(...threadContent(item));
     } finally {
       busy = false;
@@ -516,7 +495,7 @@
               onclick: () => toggleThread(item),
             }),
             issue
-              ? h("a", { class: "rm-open", href: issue.html_url, target: "_blank", text: "Issue #" + issue.number })
+              ? h("span", { class: "rm-open", text: "بحث #" + issue.number })
               : null,
             isOwner ? ownerActions(item) : null,
           ]),
@@ -547,7 +526,7 @@
       loginNote.append(h("span", { text: "وارد شده‌ای: می‌توانی در بحث هر مورد بنویسی. تأیید و رد فقط با حساب مالک سایت است." }));
     } else {
       loginNote.append(
-        h("span", { text: "برای نوشتن در بحث‌ها با حساب GitHub وارد شو." }),
+        h("span", { text: "برای نوشتن در بحث‌ها وارد حساب سایت شو." }),
         h("button", { class: "btn small secondary", type: "button", text: "ورود", onclick: signIn })
       );
     }

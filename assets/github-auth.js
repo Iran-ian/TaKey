@@ -229,6 +229,85 @@
 
   /* --------------------------------------------------------------- auth */
 
+  const GUIDE_STYLE_ID = "takey-login-guide-style";
+
+  function guideStyles() {
+    if (document.getElementById(GUIDE_STYLE_ID)) return;
+    const style = document.createElement("style");
+    style.id = GUIDE_STYLE_ID;
+    style.textContent =
+      ".takey-login-guide{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:18px;background:#0b0d0ac9;backdrop-filter:blur(4px)}" +
+      ".takey-login-guide .tlg-card{width:min(460px,100%);max-height:92vh;overflow:auto;background:#191c17;border:1px solid #3b4134;border-radius:18px;padding:22px;color:#f4f2e9;font-family:Tahoma,'Segoe UI',Arial,sans-serif;line-height:1.95;box-shadow:0 24px 70px #000a}" +
+      ".takey-login-guide h2{margin:0 0 8px;font-size:19px;color:#f4f2e9}" +
+      ".takey-login-guide .tlg-lead{margin:0 0 12px;font-size:13px;color:#c8ccc0}" +
+      ".takey-login-guide .tlg-list{margin:0;padding:0 18px 0 0;font-size:13px;color:#d6d8d0}" +
+      ".takey-login-guide .tlg-list li{margin:6px 0}" +
+      ".takey-login-guide .tlg-list b{direction:ltr;display:inline-block;color:#dfff55;font-family:inherit}" +
+      ".takey-login-guide .tlg-note{margin:12px 0 0;font-size:11px;color:#9aa092}" +
+      ".takey-login-guide .tlg-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}" +
+      ".takey-login-guide .tlg-go,.takey-login-guide .tlg-cancel{border:0;cursor:pointer;font:inherit;font-size:13px;padding:10px 18px;border-radius:999px;font-weight:bold}" +
+      ".takey-login-guide .tlg-go{background:#dfff55;color:#171a14}" +
+      ".takey-login-guide .tlg-cancel{background:transparent;border:1px solid #5c6350;color:#c8ccc0}" +
+"      .takey-login-guide .tlg-admin{margin-top:14px;border-top:1px solid #31362b;padding-top:10px;font-size:11.5px;color:#9aa092}" +
+      ".takey-login-guide .tlg-admin summary{cursor:pointer;color:#c8ccc0}" +
+      ".takey-login-guide .tlg-admin code{display:block;direction:ltr;text-align:left;margin:6px 0;padding:6px 8px;border-radius:8px;background:#11140f;border:1px solid #343a2e;color:#dfff55;font-size:11px;overflow-wrap:anywhere}" +
+      ".takey-login-guide .tlg-admin a{color:#e4bd64}" +
+      "body.takey-guide-open{overflow:hidden}";
+    document.head.appendChild(style);
+  }
+
+  // A short Persian guide shown before the browser leaves for the sign-in page,
+  // so a visitor without an account knows to press Create account and use Google.
+  function askLoginGuide() {
+    return new Promise((resolve) => {
+      guideStyles();
+      const overlay = document.createElement("div");
+      overlay.className = "takey-login-guide";
+      overlay.setAttribute("role", "dialog");
+      overlay.setAttribute("aria-modal", "true");
+      overlay.setAttribute("aria-labelledby", "takey-login-guide-title");
+      overlay.innerHTML =
+        '<div class="tlg-card">' +
+        '<h2 id="takey-login-guide-title">ورود به حساب سایت</h2>' +
+        '<p class="tlg-lead">برای نوشتن دیدگاه یا ثبت پیشنهاد، یک بار وارد حساب کاربری می‌شوی. بعد از آن همه‌چیز همین‌جا داخل سایت انجام می‌شود؛ لازم نیست دوباره جایی بروی.</p>' +
+        '<ol class="tlg-list">' +
+        '<li>در صفحهٔ بعد، اگر حساب نداری، دکمهٔ <b>Create account</b> را بزن.</li>' +
+        '<li>در همان صفحه <b>Continue with Google</b> را انتخاب کن و با حساب گوگل خودت ثبت‌نام کن.</li>' +
+        '<li>اگر از قبل حساب داری، فقط <b>Continue</b> را بزن و رمزت را وارد کن.</li>' +
+        '<li>در پایان، دکمهٔ <b>Authorize</b> را بزن تا به همین سایت برگردی.</li>' +
+        '</ol>' +
+        '<p class="tlg-note">این ورود فقط برای ثبت دیدگاه و پیشنهاد است؛ رمز حساب در سایت ذخیره نمی‌شود.</p>' +
+        '<details class="tlg-admin"><summary>اگر خطای redirect_uri دیدی (برای مدیر سایت)</summary>' +
+        '<p>این سایت از اپ «Ta Key Connect» (شناسهٔ ۶۰۴۳۴۴۵) استفاده می‌کند. در تنظیمات همین اپ، بخش «Identifying and authorizing users»، این آدرس باید در فهرست Callback URL باشد و ذخیره شود:</p>' +
+        '<code>https://taakeey.github.io/auth/callback.html</code>' +
+        '<p><a href="https://github.com/settings/apps/ta-key-connect" target="_blank" rel="noopener">بازکردن تنظیمات همین اپ</a></p>' +
+        '</details>' +
+        '<div class="tlg-actions"><button type="button" class="tlg-go">ادامه و ورود</button><button type="button" class="tlg-cancel">فعلاً نه</button></div>' +
+        '</div>';
+      const previous = document.activeElement;
+      function close(value) {
+        document.removeEventListener("keydown", onKey);
+        overlay.remove();
+        document.body.classList.remove("takey-guide-open");
+        if (previous && previous.focus) previous.focus();
+        resolve(value);
+      }
+      function onKey(event) {
+        if (event.key === "Escape") close(false);
+      }
+      overlay.querySelector(".tlg-go").addEventListener("click", () => close(true));
+      overlay.querySelector(".tlg-cancel").addEventListener("click", () => close(false));
+      overlay.addEventListener("click", (event) => {
+        if (event.target === overlay) close(false);
+      });
+      document.addEventListener("keydown", onKey);
+      document.body.classList.add("takey-guide-open");
+      document.body.appendChild(overlay);
+      const go = overlay.querySelector(".tlg-go");
+      if (go && go.focus) go.focus();
+    });
+  }
+
   function login(returnTo) {
     if (!configured()) return Promise.reject(new AuthError("not_configured"));
     const verifier = randomString(48);
@@ -261,8 +340,10 @@
           target.searchParams.set("code_challenge_method", "S256");
         }
         target.searchParams.set("allow_signup", "true");
-        location.assign(target.toString());
-        return null;
+        return askLoginGuide().then((proceed) => {
+          if (proceed) location.assign(target.toString());
+          return null;
+        });
       }
     );
   }
@@ -465,16 +546,16 @@
     const detail = error && error.detail;
     if (!detail || typeof detail !== "object") return "";
     if (detail.action === "star") {
-      return "برای ستاره‌دادن، دسترسی Account permissions → Starring باید Read and write باشد؛ یک بار خارج و دوباره وارد شوید.";
+      return "برای این کار دسترسی حساب کامل نیست؛ یک بار خارج و دوباره وارد شوید.";
     }
     if (detail.action === "proposal") {
-      return "ثبت پیشنهاد با این حساب ممکن نشد؛ یک بار خارج و دوباره وارد شوید تا دسترسی‌ها به‌روز شوند.";
+      return "ثبت پیشنهاد با این حساب ممکن نشد؛ یک بار خارج و دوباره وارد شوید.";
     }
     if (detail.action === "roadmap") {
-      return "ساخت بحث رودمپ با این حساب ممکن نشد؛ فرم Issue در GitHub باز می‌شود و همان‌جا ثبت کن.";
+      return "ساخت بحث رودمپ با این حساب ممکن نشد؛ کمی بعد دوباره تلاش کنید.";
     }
     if (detail.action === "comment" || detail.action === "reply") {
-      return "برای ثبت دیدگاه، یک بار خارج و دوباره با GitHub وارد شوید تا اجازه‌ها به‌روز شوند.";
+      return "برای ثبت دیدگاه، یک بار خارج و دوباره وارد شوید تا اجازه‌ها به‌روز شوند.";
     }
     return "";
   }
@@ -485,7 +566,7 @@
       const hint = permissionHint(error);
       const reason =
         error && error.detail && error.detail.message
-          ? " (پاسخ گیت‌هاب: " + error.detail.message + ")"
+          ? " (پاسخ سرور: " + error.detail.message + ")"
           : "";
       return (hint || "حساب شما اجازه انجام این کار را ندارد.") + reason;
     }
@@ -505,16 +586,16 @@
       not_a_roadmap_item: "این مورد در رودمپ نیست.",
       details_too_long: "متن این مورد بیش از ۱٬۲۰۰ نویسه است.",
       invalid_decision: "تصمیم بررسی معتبر نیست.",
-      unauthorized: "برای این کار باید با حساب GitHub وارد شوید.",
+      unauthorized: "برای این کار باید وارد حساب سایت شوید.",
       network_error: "ارتباط با سرور برقرار نشد. کمی بعد دوباره تلاش کنید.",
-      login_cancelled: "ورود به GitHub لغو شد.",
-      missing_code: "پاسخ ورود GitHub کامل نبود؛ دوباره تلاش کنید.",
+      login_cancelled: "ورود لغو شد.",
+      missing_code: "پاسخ ورود کامل نبود؛ دوباره تلاش کنید.",
       missing_pending_login: "درخواست ورود منقضی شده است؛ دوباره دکمه ورود را بزنید.",
       state_mismatch: "درخواست ورود معتبر نبود؛ دوباره تلاش کنید.",
       too_many_requests: "درخواست‌ها زیاد شده‌اند؛ یک دقیقه بعد دوباره تلاش کنید.",
       forbidden: "حساب شما اجازه انجام این کار را ندارد.",
-      repository_not_found: "مخزن GitHub در دسترس نیست.",
-      issues_disabled: "ثبت دیدگاه در مخزن غیرفعال است.",
+      repository_not_found: "پایگاه دادهٔ سایت در دسترس نیست.",
+      issues_disabled: "ثبت دیدگاه در سایت غیرفعال است.",
       validation_failed: "متن دیدگاه پذیرفته نشد؛ کوتاه‌تر بنویسید.",
       invalid_body: "متن دیدگاه معتبر نیست.",
       invalid_json: "درخواست معتبر نبود؛ صفحه را دوباره بارگذاری کنید.",
