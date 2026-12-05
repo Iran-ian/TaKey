@@ -9,8 +9,12 @@
     "enabled": true
   },
   "vars": {
-    "GITHUB_CLIENT_ID": "Iv23liUs1G6pYZdwNU0u",
-    "GITHUB_APP_ID": "6043445",
+    // GoldenRial Connect (app id 6032373) — its callback URL is registered
+    // for https://taakeey.github.io/auth/callback.html, which the older
+    // ta-key-connect app did not accept ("redirect_uri is not associated
+    // with this application").
+    "GITHUB_CLIENT_ID": "Iv23liIjGwQb13VXOHum",
+    "GITHUB_APP_ID": "6032373",
     "GITHUB_REPO_OWNER": "TaaKeey",
     "GITHUB_REPO_NAME": "TaaKeey.github.io",
     "GITHUB_OWNER_LOGIN": "Iran-ian",

@@ -278,9 +278,9 @@
         '</ol>' +
         '<p class="tlg-note">این ورود فقط برای ثبت دیدگاه و پیشنهاد است؛ رمز حساب در سایت ذخیره نمی‌شود.</p>' +
         '<details class="tlg-admin"><summary>اگر خطای redirect_uri دیدی (برای مدیر سایت)</summary>' +
-        '<p>این سایت از اپ «Ta Key Connect» (شناسهٔ ۶۰۴۳۴۴۵) استفاده می‌کند. در تنظیمات همین اپ، بخش «Identifying and authorizing users»، این آدرس باید در فهرست Callback URL باشد و ذخیره شود:</p>' +
+        '<p>این سایت از اپ «GoldenRial Connect» (شناسهٔ ۶۰۳۲۳۷۳) استفاده می‌کند. در تنظیمات همین اپ، بخش «Identifying and authorizing users»، این آدرس باید در فهرست Callback URL باشد و ذخیره شود:</p>' +
         '<code>https://taakeey.github.io/auth/callback.html</code>' +
-        '<p><a href="https://github.com/settings/apps/ta-key-connect" target="_blank" rel="noopener">بازکردن تنظیمات همین اپ</a></p>' +
+        '<p><a href="https://github.com/settings/apps/goldenrial-connect" target="_blank" rel="noopener">بازکردن تنظیمات همین اپ</a></p>' +
         '</details>' +
         '<div class="tlg-actions"><button type="button" class="tlg-go">ادامه و ورود</button><button type="button" class="tlg-cancel">فعلاً نه</button></div>' +
         '</div>';

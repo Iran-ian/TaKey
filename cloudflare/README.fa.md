@@ -11,11 +11,13 @@
 - توکن هر کاربر فقط در `localStorage` مرورگر خودش است و فقط برای همان کاربر استفاده می‌شود؛ Worker هیچ توکنی را ذخیره یا لاگ نمی‌کند.
 - نام Worker: `takey-auth`، آدرس: `https://takey-auth.<subdomain>.workers.dev`.
 
-## تنظیم GitHub App («Ta Key Connect»)
+## تنظیم GitHub App («GoldenRial Connect»)
 
-App مورد استفاده: **Ta Key Connect** — App ID `6043445`، Client ID `Iv23liUs1G6pYZdwNU0u`، صفحهٔ عمومی: https://github.com/apps/ta-key-connect
+App مورد استفاده: **GoldenRial Connect** — App ID `6032373`، Client ID `Iv23liIjGwQb13VXOHum`، صفحهٔ عمومی: https://github.com/apps/goldenrial-connect
 
-در صفحهٔ App (Settings → Developer settings → GitHub Apps → Ta Key Connect):
+اگر GitHub هنگام ورود می‌گوید «The redirect_uri is not associated with this application»، یعنی اپ دیگری صدا زده شده یا Callback URL در آن اپ ذخیره نشده است. آدرس Callback باید بایت‌به‌بایت همان `https://taakeey.github.io/auth/callback.html` در بخش «Identifying and authorizing users» باشد (پس از ذخیره، تاریخ `updated_at` اپ تغییر می‌کند).
+
+در صفحهٔ App (Settings → Developer settings → GitHub Apps → GoldenRial Connect):
 
 1. **User authorization callback URL**: `https://taakeey.github.io/auth/callback.html` (باید بایت‌به‌بایت همین باشد).
 2. **Account permissions → Starring: Read and write**. (این مجوز «کاربر» است، نه مجوز مخزن؛ ستاره عملی روی حساب کاربر است.)
